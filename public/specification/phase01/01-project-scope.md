@@ -1,7 +1,7 @@
 # 01 — Project Scope
 
 **Project:** OffPoint  
-**Status:** Draft for review  
+**Status:** Provisionally reviewed  
 **Document version:** 0.2
 
 ## 1. Objective
@@ -82,6 +82,7 @@ OffPoint
 │   │   ├── Slide count
 │   │   ├── Content depth
 │   │   ├── Design style and colour theme
+│   │   ├── Primary and secondary colour selector (optional)
 │   │   ├── Visual complexity and animation level
 │   │   └── Mathematical content and speaker-note preferences
 │   ├── Enters a natural-language explanation (additional context and instructions)
@@ -279,4 +280,4 @@ Phase 01 is the architecture and specification phase. Its purpose is to define a
 
 Phase 01 does not itself require implementation of all these components or training of the three models. Implementation and experiments should begin after the relevant specifications are reviewed and approved.
 
-**Current approval status:** Pending review.
+**Current approval status:** Provisionally reviewed.
