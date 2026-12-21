@@ -1,8 +1,111 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Marked, Renderer, type Tokens } from "marked";
+import sanitizeHtml from "sanitize-html";
 
 const DOCS_DIR = path.join(process.cwd(), "public", "specification", "phase01");
+const ALLOWED_LINK_SCHEMES = new Set(["http:", "https:", "mailto:"]);
+const ALLOWED_IMAGE_SCHEMES = new Set(["http:", "https:"]);
+
+const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: [
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "p",
+    "br",
+    "hr",
+    "blockquote",
+    "ul",
+    "ol",
+    "li",
+    "pre",
+    "code",
+    "em",
+    "strong",
+    "del",
+    "s",
+    "a",
+    "img",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "div",
+    "input",
+  ],
+  allowedAttributes: {
+    a: ["href", "title", "target", "rel"],
+    img: ["src", "alt", "title"],
+    h1: ["id"],
+    h2: ["id"],
+    h3: ["id"],
+    h4: ["id"],
+    h5: ["id"],
+    h6: ["id"],
+    code: ["class"],
+    div: ["class"],
+    th: ["align"],
+    td: ["align"],
+    ol: ["start"],
+    input: ["type", "checked", "disabled"],
+  },
+  allowedClasses: {
+    div: ["doc-code-block", "doc-code-lang", "doc-table-wrap"],
+    code: [/^language-[a-z0-9_-]+$/i],
+  },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemesByTag: {
+    a: ["http", "https", "mailto"],
+    img: ["http", "https"],
+  },
+  allowProtocolRelative: false,
+  disallowedTagsMode: "discard",
+  transformTags: {
+    a(tagName, attribs) {
+      const href = attribs.href;
+      if (!href) {
+        return { tagName: "span", attribs: {} };
+      }
+
+      const normalized = normalizeHref(href);
+      if (!normalized) {
+        return { tagName: "span", attribs: {} };
+      }
+
+      const nextAttribs: sanitizeHtml.Attributes = {
+        href: normalized.href,
+      };
+      if (attribs.title) {
+        nextAttribs.title = attribs.title;
+      }
+      if (normalized.external) {
+        nextAttribs.target = "_blank";
+        nextAttribs.rel = "noopener noreferrer";
+      }
+
+      return { tagName, attribs: nextAttribs };
+    },
+    input(tagName, attribs) {
+      if (attribs.type?.toLowerCase() !== "checkbox") {
+        return { tagName: "span", attribs: {} };
+      }
+      const nextAttribs: sanitizeHtml.Attributes = {
+        type: "checkbox",
+        disabled: "",
+      };
+      if ("checked" in attribs) {
+        nextAttribs.checked = "";
+      }
+      return { tagName, attribs: nextAttribs };
+    },
+  },
+};
 
 export interface DocMeta {
   slug: string;
@@ -50,36 +153,84 @@ function formatNavLabel(title: string, isReadme: boolean): string {
   return title.replace(/^\d+\s*[—–-]\s*/, "").trim() || title;
 }
 
-function rewriteMarkdownHref(rawHref: string): {
+function stripControlAndTrim(value: string): string {
+  return value.replace(/[\u0000-\u001F\u007F]+/g, "").trim();
+}
+
+function isSafeInternalPath(value: string): boolean {
+  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+}
+
+function normalizeHref(rawHref: string): {
   href: string;
   external: boolean;
-} {
-  if (/^https?:\/\//i.test(rawHref)) {
-    return { href: rawHref, external: true };
+} | null {
+  const cleanedRaw = stripControlAndTrim(rawHref);
+  if (!cleanedRaw) {
+    return null;
   }
 
-  if (
-    rawHref.startsWith("#") ||
-    rawHref.startsWith("mailto:") ||
-    rawHref.startsWith("/")
-  ) {
-    return { href: rawHref, external: false };
+  if (cleanedRaw.startsWith("#")) {
+    return { href: cleanedRaw, external: false };
   }
 
-  const hashIndex = rawHref.indexOf("#");
-  const pathPart = hashIndex >= 0 ? rawHref.slice(0, hashIndex) : rawHref;
-  const hashPart = hashIndex >= 0 ? rawHref.slice(hashIndex) : "";
-  const cleaned = pathPart.replace(/^\.\//, "");
+  if (cleanedRaw.startsWith("//") || cleanedRaw.startsWith("/\\")) {
+    return null;
+  }
 
-  if (/\.md$/i.test(cleaned)) {
-    const slug = cleaned.replace(/\.md$/i, "");
+  if (isSafeInternalPath(cleanedRaw)) {
+    return { href: cleanedRaw, external: false };
+  }
+
+  const hashIndex = cleanedRaw.indexOf("#");
+  const pathPart = hashIndex >= 0 ? cleanedRaw.slice(0, hashIndex) : cleanedRaw;
+  const hashPart = hashIndex >= 0 ? cleanedRaw.slice(hashIndex) : "";
+  const relativePath = pathPart.replace(/^\.\//, "");
+
+  if (/\.md$/i.test(relativePath) && !/^[a-z][a-z0-9+.-]*:/i.test(relativePath)) {
+    const slug = relativePath.replace(/\.md$/i, "");
+    if (!/^[a-z0-9._-]+$/i.test(slug) || slug.includes("..")) {
+      return null;
+    }
     if (slug.toLowerCase() === "readme") {
       return { href: `/docs${hashPart}`, external: false };
     }
     return { href: `/docs/${slug}${hashPart}`, external: false };
   }
 
-  return { href: rawHref, external: false };
+  try {
+    const parsed = new URL(cleanedRaw);
+    if (!ALLOWED_LINK_SCHEMES.has(parsed.protocol)) {
+      return null;
+    }
+    return {
+      href: parsed.toString(),
+      external: parsed.protocol === "http:" || parsed.protocol === "https:",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function normalizeImageSrc(rawSrc: string): string | null {
+  const cleanedRaw = stripControlAndTrim(rawSrc);
+  if (!cleanedRaw || cleanedRaw.startsWith("//") || cleanedRaw.startsWith("/\\")) {
+    return null;
+  }
+
+  if (isSafeInternalPath(cleanedRaw)) {
+    return cleanedRaw;
+  }
+
+  try {
+    const parsed = new URL(cleanedRaw);
+    if (!ALLOWED_IMAGE_SCHEMES.has(parsed.protocol)) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 function createMarkdownRenderer(): Marked {
@@ -100,14 +251,28 @@ function createMarkdownRenderer(): Marked {
       },
       link(token: Tokens.Link) {
         const inner = this.parser.parseInline(token.tokens);
-        const { href, external } = rewriteMarkdownHref(token.href);
+        const normalized = normalizeHref(token.href);
+        if (!normalized) {
+          return inner;
+        }
         const titleAttr = token.title
           ? ` title="${escapeHtml(token.title)}"`
           : "";
-        const externalAttrs = external
+        const externalAttrs = normalized.external
           ? ' target="_blank" rel="noopener noreferrer"'
           : "";
-        return `<a href="${escapeHtml(href)}"${titleAttr}${externalAttrs}>${inner}</a>`;
+        return `<a href="${escapeHtml(normalized.href)}"${titleAttr}${externalAttrs}>${inner}</a>`;
+      },
+      image(token: Tokens.Image) {
+        const src = normalizeImageSrc(token.href);
+        const alt = escapeHtml(token.text ?? "");
+        if (!src) {
+          return alt;
+        }
+        const titleAttr = token.title
+          ? ` title="${escapeHtml(token.title)}"`
+          : "";
+        return `<img src="${escapeHtml(src)}" alt="${alt}"${titleAttr} />`;
       },
       code(token: Tokens.Code) {
         const lang = (token.lang ?? "").trim().split(/\s+/)[0] ?? "";
@@ -129,6 +294,12 @@ function createMarkdownRenderer(): Marked {
       },
     },
   });
+}
+
+export function renderMarkdownToHtml(markdown: string): string {
+  const renderer = createMarkdownRenderer();
+  const rawHtml = renderer.parse(markdown, { async: false });
+  return sanitizeHtml(rawHtml, SANITIZE_OPTIONS);
 }
 
 function getSortedFilenames(): string[] {
@@ -204,8 +375,7 @@ export function getDocBySlug(slug: string): DocPage | null {
   const meta = docs[index];
   const fullPath = path.join(DOCS_DIR, meta.filename);
   const rawMarkdown = fs.readFileSync(fullPath, "utf8");
-  const renderer = createMarkdownRenderer();
-  const html = renderer.parse(rawMarkdown, { async: false });
+  const html = renderMarkdownToHtml(rawMarkdown);
 
   return {
     ...meta,
