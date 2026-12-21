@@ -26,6 +26,8 @@ OffPoint should represent and communicate the knowledge supplied by the user.
 For the MVP:
 
 - Knowledge comes only from the user's explanation and uploaded `.md` / `.txt` files.
+- At least one valid Markdown (`.md`) or plain-text (`.txt`) knowledge file is mandatory before presentation generation can begin.
+- The natural-language explanation is additional context and instructions; it does not replace the required knowledge file.
 - OffPoint does not perform external web search or inject external knowledge.
 - NarrativeLM may organise, summarise and explain the supplied material.
 - NarrativeLM must not silently present unsupported additions as facts from the supplied material.
@@ -54,8 +56,8 @@ The first release aims to:
 
 - Create and manage multiple presentation projects.
 - Accept structured presentation constraints through the UI.
-- Accept a natural-language explanation from the user.
-- Accept user-provided Markdown (`.md`) and plain-text (`.txt`) knowledge files.
+- Accept a natural-language explanation from the user as additional context and instructions (it does not replace the required knowledge file).
+- Require at least one valid user-provided Markdown (`.md`) or plain-text (`.txt`) knowledge file before presentation generation can begin.
 - Parse and organise supplied knowledge using document parsing and lightweight/classical NLP techniques.
 - Generate presentation content using NarrativeLM.
 - Generate visual compositions using CanvasMind.
@@ -82,17 +84,18 @@ OffPoint
 │   │   ├── Design style and colour theme
 │   │   ├── Visual complexity and animation level
 │   │   └── Mathematical content and speaker-note preferences
-│   ├── Enters a natural-language explanation
+│   ├── Enters a natural-language explanation (additional context and instructions)
 │   │   ├── Topic and intended message
 │   │   ├── Concepts to cover
 │   │   ├── Desired emphasis
 │   │   └── Additional instructions and exclusions
-│   └── Uploads knowledge files
+│   └── Uploads required knowledge files (at least one)
 │       ├── Markdown (.md)
 │       └── Plain text (.txt)
 │
 ├── 2. Input processing
 │   ├── Validate UI constraints and user input
+│   ├── Confirm at least one valid knowledge file is uploaded
 │   ├── Validate uploaded file types and sizes
 │   ├── Parse Markdown and plain text
 │   ├── Preserve headings, sections, paragraphs and supported blocks
@@ -185,7 +188,7 @@ USER
 PRESENTATION UI
  ├── Structured constraints
  ├── Natural-language explanation
- └── Optional MD / TXT files
+ └── Required knowledge files (MD / TXT)
  │
  v
 INPUT PROCESSING
