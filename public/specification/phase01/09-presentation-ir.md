@@ -1,26 +1,29 @@
 # 09 — Presentation Intermediate Representation (PIR)
 
-**Status:** Critical proposed specification; requires detailed review
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** Critical proposed application specification; requires implementation review  
 **Project:** OffPoint
 
 ## 1. Purpose
 
-Presentation IR is the canonical structured representation of a project/presentation. It separates source content and presentation structure from the rendered HTML.
+Presentation IR is the canonical structured representation of a presentation project. It separates source content, composition, assets and interaction behaviour from rendered HTML.
 
-It is an application-level contract, not a common neural-model input format.
+PIR is an **application-level representation**. It is not a shared neural-model input schema. Each model adapter selects and transforms the relevant PIR state into that model's own request contract.
 
 ## 2. Design goals
 
-- Stable IDs for projects, slides, blocks and assets.
-- Explicit content types.
-- Separation of content from layout.
-- Support for HTML, SVG, PixiJS, Three.js and animation references.
-- Preserve original LaTeX source.
-- Support targeted modifications.
-- Support snapshots and deterministic rendering.
-- Maintain provenance from generated content to user knowledge.
+- Stable IDs for projects, presentations, slides, content blocks, components and assets.
+- Explicit content types and validated properties.
+- Separation of content from layout/composition.
+- Support for HTML/CSS components, structured vectors, raster media, LaTeX source and supported animation references.
+- Targeted modifications without regenerating the whole presentation.
+- Deterministic rendering from versioned state and assets where practical.
+- Provenance from generated content to supplied knowledge.
+- Explicit distinction between replaceable media, AI-managed visuals and protected components.
+- Stable component wrappers for animation and replacement safety.
 
-## 3. Proposed top-level structure
+## 3. Illustrative top-level representation
 
 ```json
 {
@@ -42,87 +45,156 @@ It is an application-level contract, not a common neural-model input format.
 }
 ```
 
-## 4. Slide structure
+This is a conceptual sketch. The final serialisation format and schema are open.
+
+## 4. Slide and content model
+
+A slide should have a stable slide ID, order, title reference/content, content block references, composition data, background configuration and supported animation references.
+
+Candidate content block types:
+- Heading.
+- Paragraph.
+- Bullet or numbered list.
+- Quote.
+- Code.
+- Math.
+- Table.
+- Callout.
+- Image-slot reference.
+- Structured asset reference.
+
+Each content type should have its own validated properties. Composition should refer to content block IDs rather than duplicating their text.
+
+## 5. Component roles and editability
+
+The MVP needs a minimal, explicit classification sufficient to validate direct edits.
+
+### 5.1 User-replaceable image slot
+
+A replaceable image slot is a stable component wrapper that references a raster image asset. The user may replace the underlying asset, but the replacement operation must preserve the slot's identity and protected layout properties.
+
+Illustrative component:
 
 ```json
 {
-  "slide_id": "slide-01",
-  "order": 1,
-  "title": "Introduction",
-  "content": [],
-  "composition": {},
-  "background": {},
-  "animations": []
+  "component_id": "image-slot-01",
+  "type": "image_slot",
+  "role": "user_replaceable_media",
+  "asset_ref": "asset-001",
+  "layout": {
+    "width": 640,
+    "height": 360,
+    "fit": "cover",
+    "clip_ref": "clip-01",
+    "z_index": 3
+  },
+  "animation": {
+    "target": "component_container",
+    "timeline_ref": "timeline-01"
+  },
+  "edit_policy": {
+    "replace_asset": true,
+    "change_frame": false,
+    "move_component": false,
+    "crop_within_frame": true
+  }
 }
 ```
 
-## 5. Content block types
+The precise field names are illustrative. The invariant is that replacement changes the asset reference/version, not the component identity, frame, clipping, stacking order or animation target.
 
-Candidate types:
-- heading
-- paragraph
-- bullet_list
-- numbered_list
-- quote
-- code
-- math
-- table
-- callout
-- image
-- asset_reference
+### 5.2 AI-managed structured visual
 
-Each type should have its own validated properties.
+Diagrams, charts, flowcharts and connected technical illustrations are structured visuals, typically represented through SVGGen vector IR. They should not be treated as generic user-replaceable image slots.
 
-## 6. Math representation
-
-Store source LaTeX, not only a rendered image.
+Illustrative component:
 
 ```json
 {
-  "id": "equation-01",
+  "component_id": "diagram-01",
+  "type": "vector_visual",
+  "role": "ai_managed_structured_visual",
+  "asset_ref": "vector-asset-01",
+  "edit_policy": {
+    "replace_asset": false,
+    "modify_structure": "prompt_based_ai",
+    "modify_style": "prompt_based_ai"
+  }
+}
+```
+
+The MVP may use a simple policy value rather than a fully configurable permission framework. Prompt-based editing remains available for supported changes.
+
+### 5.3 Protected layout and animation component
+
+Containers, clipping masks, overlays, layout frames, decorative structural elements and animation targets may be protected from arbitrary replacement. Changes should use approved prompt-based operations or internal renderer/layout rules.
+
+## 6. Animation representation
+
+Animation data should reference stable component IDs or stable wrapper/container IDs. For replaceable image slots, GSAP timelines target the wrapper/container, not the inner replaceable image asset node.
+
+This allows the asset to be replaced without breaking the animation binding. The asset itself should not be the persistent animation identity.
+
+## 7. Math representation
+
+Store original LaTeX source rather than only a rendered image.
+
+```json
+{
+  "block_id": "equation-01",
   "type": "math",
-  "source": "\\frac{dJ}{d\\theta}",
+  "source": "\frac{dJ}{d\theta}",
   "display_mode": "block",
-  "numbered": false,
   "style": {
     "font_size": 32,
-    "color": "#FFFFFF",
     "alignment": "center"
   },
   "renderer": "mathjax"
 }
 ```
 
-Rendering success does not prove mathematical correctness.
+Successful typesetting does not prove mathematical correctness.
 
-## 7. Provenance
+## 8. Provenance model
 
-Content blocks should optionally reference source document IDs and source chunk IDs. Distinguish:
+Content blocks should optionally reference source document IDs and source chunk IDs. Distinguish at least:
 - Directly source-derived content.
 - Summarised or paraphrased content.
 - Model-generated connective explanation.
 - User-authored edits.
 
-The exact provenance vocabulary needs review.
+The exact provenance vocabulary and behaviour after block splitting/merging remain open.
 
-## 8. Composition
+## 9. Asset model
 
-Composition data should refer to content block IDs rather than duplicating their text. This allows content edits without invalidating layout references unnecessarily.
+Assets should have stable IDs, type, storage reference, dimensions, media type, version and provenance/ownership metadata where relevant. Candidate asset categories:
+- User-uploaded raster image.
+- SVGGen structured vector asset.
+- Renderer-managed resource.
 
-## 9. Assets
+Asset versions must be independently addressable so a revision can restore the exact asset state it referenced.
 
-Assets should have stable IDs, types, storage references, dimensions and version identifiers. SVG vector IR, images and scene configurations should be addressable independently.
+## 10. Validation requirements
 
-## 10. Open design questions
+PIR validation should check:
+- Unique and stable IDs.
+- Referential integrity.
+- Valid content block types and properties.
+- Valid component bounds and renderer capabilities.
+- Asset type compatibility with component role.
+- Editability policy for requested operations.
+- Animation targets and timeline references.
+- Valid LaTeX source representation fields.
+- Supported style and animation values.
 
-- Should PIR be JSON only, or use a typed internal object model with JSON serialisation?
-- How should responsive dimensions be represented?
-- Should layout be stored per slide or per component?
-- How should speaker notes be represented?
-- How should source references survive block splitting and merging?
-- Which animation primitives are supported in the first renderer?
-- How should schema migration work?
+## 11. Open design questions
 
-## 11. Importance
-
-PIR affects every model, the renderer, editing, persistence and training data. It should be reviewed before building large datasets or training against final output schemas.
+- JSON-only persistence versus typed internal objects with JSON serialisation.
+- Responsive dimensions and breakpoints.
+- Per-slide versus per-component layout ownership.
+- Speaker-note structure.
+- Exact policy vocabulary and operation permissions.
+- Provenance behaviour when content is split or merged.
+- MVP GSAP animation subset.
+- Schema migration and compatibility policy.
+- Whether background images use the same slot abstraction or a related component type.

@@ -1,69 +1,123 @@
 # 11 — Rendering and Editing
 
-**Status:** Proposed MVP design
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** MVP rendering and editing baseline  
 **Project:** OffPoint
 
-## 1. Output
+## 1. Output model
 
-HTML is the only planned output format for the initial release. Rendered HTML is a build artifact; PIR and referenced assets remain canonical.
+HTML is the only planned presentation output format for the initial release. Rendered HTML is a derived build/output. PIR and its referenced assets remain the canonical source of truth.
 
-## 2. Rendering responsibilities
+## 2. MVP rendering stack
 
-- Convert slide and content IR to HTML.
-- Apply CSS theme and layout.
-- Render mathematical expressions through MathJax.
-- Resolve SVG assets.
-- Mount PixiJS or Three.js scenes when specified.
-- Apply GSAP animation configurations.
+| Responsibility | Technology / representation |
+|---|---|
+| Slide structure and layout | HTML/CSS |
+| Application/editor UI | Existing web application stack |
+| Vector construction and manipulation | SVG.js |
+| Animation | GSAP |
+| Mathematical typesetting | MathJax |
+| Canonical presentation state | Presentation IR |
+| Validated state changes | PAP + Action Engine |
+
+PixiJS is deferred from the MVP. Three.js has been dropped from the current OffPoint direction. Native 2D/3D scene-engine functionality is not a requirement for the initial release. HTML/CSS and SVG may be used for suitable visual effects, including limited pseudo-3D/isometric treatments, where these remain practical and performant.
+
+## 3. Rendering responsibilities
+
+- Convert validated slide and content IR into semantic HTML.
+- Apply CSS layout, theme and supported responsive rules.
+- Render mathematical expressions from stored LaTeX source through MathJax.
+- Resolve and render structured vector assets through SVG.js.
+- Resolve user-uploaded raster assets in permitted image slots.
+- Apply supported GSAP animation specifications.
 - Handle slide navigation and presentation playback.
-
-## 3. Rendering technologies
-
-Candidate stack:
-- React / Next.js for application UI.
-- HTML/CSS for slides.
-- SVG.js for SVG construction and manipulation.
-- PixiJS for 2D scenes.
-- Three.js for 3D scenes.
-- GSAP for animation.
-- MathJax for LaTeX.
-
-Validate the necessity of each engine before making it a mandatory dependency.
+- Keep renderer behaviour bounded by the capabilities represented in PIR.
 
 ## 4. Manual text editing
 
-Initial manual controls:
-- Edit text.
-- Add/delete text blocks.
+Initial manual text controls:
+- Edit existing text.
+- Add or delete text blocks.
 - Change font family and size.
-- Change colour.
-- Change alignment.
-- Save through PIR updates.
-- Undo/redo.
+- Change text colour.
+- Change text alignment.
+- Undo and redo supported operations.
 
-Manual text editing should not bypass the canonical IR.
+Manual edits must update PIR through the Action Engine. The rendered DOM is not the canonical data store; direct DOM changes must not become the only copy of a user's edits.
 
-## 5. Prompt-based editing
+## 5. Direct image replacement
 
-AI editing is intended for:
-- Layout.
-- Visual style.
-- SVG assets.
-- PixiJS objects.
-- Three.js scenes.
-- Animation configurations.
-- Other non-text visual refinements.
+### 5.1 Supported workflow
 
-Text can also be revised through NarrativeLM, but manual text editing remains available.
+Users can upload PNG, JPEG/JPG or WebP assets and use them to replace images in designated user-replaceable image slots.
 
-## 6. No full visual editor
+The knowledge-document upload is a separate required workflow. An image upload does not satisfy the `.md`/`.txt` knowledge requirement.
+
+### 5.2 Image-slot boundary
+
+A replaceable slot is a stable component wrapper with an asset reference and defined layout bounds. The user may replace the asset but not arbitrarily change the structural component.
+
+Preserve on replacement:
+- Component ID.
+- Width, height and position.
+- Aspect/layout frame.
+- Fit mode and clipping configuration.
+- Stacking order.
+- Animation binding and timeline target.
+
+Use `cover` or `contain`-style fit behaviour and allow cropping only within the frame where supported. Do not stretch an image to arbitrary proportions.
+
+### 5.3 Stable animation container
+
+GSAP animations must target the stable image-slot wrapper/container, not the replaceable image element or asset identity. When an image is changed, its wrapper and timeline target remain the same. This is an MVP architectural rule, not a deferred enhancement.
+
+## 6. Component categories and editing paths
+
+### User-replaceable image slots
+
+Examples: photographs, product imagery, screenshots, selected illustrations or explicitly replaceable background media. Direct image replacement is allowed within the slot's policy.
+
+### AI-managed structured visuals
+
+Examples: SVGGen diagrams, flowcharts, charts, neural-network diagrams and connected illustrations. These remain structured assets. Modify them through prompt-based AI editing rather than arbitrary image replacement.
+
+### Protected layout/animation components
+
+Examples: containers, clipping masks, overlays, layout frames and animation targets. They are not generic image targets. Changes must use supported controlled operations.
+
+The MVP needs a minimal explicit classification and policy validation. A rich policy editor and advanced per-component permissions are deferred.
+
+## 7. Prompt-based AI editing
+
+Prompt-based editing remains an MVP feature. It is used for supported changes to:
+- Layout and composition.
+- Visual hierarchy and style.
+- SVGGen diagrams and other structured vector visuals.
+- Supported animation behaviour.
+- Component appearance and relationships within allowed constraints.
+- Text/narrative content when routed to the appropriate model.
+
+The system should inspect existing PIR and propose targeted operations. It must not regenerate everything by default. Changes are validated and applied through PAP and the Action Engine.
+
+Prompt-based AI editing does not mean arbitrary access to all components. Component role, editability policy and renderer capabilities remain authoritative.
+
+## 8. What the MVP editor is not
 
 The MVP does not include:
-- Drag-and-drop layout manipulation.
-- Manual 3D scene editor.
-- SVG path/node editor.
-- Full animation timeline editor.
+- Full drag-and-drop layout editing.
+- Manual SVG path/node editing.
+- Manual 3D object editing.
+- Full animation timeline editing.
+- A PowerPoint-style master-slide system.
+- Freeform replacement of every generated visual.
 
-## 7. Safety
+## 9. Rendering safety and performance
 
-Sanitise generated markup and enforce allowlists for scene and animation operations. Do not evaluate arbitrary model-generated JavaScript. Define limits for asset size, scene complexity and animation workload.
+- Do not evaluate arbitrary model-generated JavaScript.
+- Sanitise generated markup and enforce CSS/animation allowlists.
+- Validate SVGGen vector IR before SVG.js rendering.
+- Validate image assets before storage and display.
+- Restrict external resource references where appropriate.
+- Define limits for asset dimensions, animation complexity and slide count.
+- Test browser rendering, clipping and animation performance on target hardware.

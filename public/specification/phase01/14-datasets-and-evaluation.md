@@ -1,80 +1,107 @@
 # 14 — Datasets and Evaluation
 
-**Status:** Proposed evaluation framework
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** Proposed evaluation framework  
 **Project:** OffPoint
 
 ## 1. Dataset strategy
 
-Build separate datasets for each model. Dataset examples must match the model's own input and output schema.
+Build separate datasets for each model. Examples must match the relevant model's own request/response contract rather than a shared universal schema.
 
 Potential sources:
 - Original authored examples.
-- Publicly licensed structured data.
-- Permissively licensed documentation and educational material.
-- Synthetic examples generated under controlled templates and reviewed.
-- Carefully curated transformations of user-provided material where rights permit.
+- Publicly licensed structured data and documentation.
+- Permissively licensed educational material.
+- Synthetic examples generated from controlled templates and reviewed.
+- Carefully curated transformations of user-provided material where rights and permissions allow.
 
-Track provenance, licence, preprocessing and split membership.
+Track source, licence, preprocessing, transformation, schema version and split membership for every dataset item where practical.
 
 ## 2. NarrativeLM evaluation
 
 Measure:
-- Topic coverage.
-- Narrative coherence.
-- Content correctness against supplied sources.
+- Topic and concept coverage.
+- Narrative coherence and ordering.
+- Correctness relative to supplied source material.
 - Unsupported-claim rate.
-- Summary fidelity.
-- Slide-level relevance.
-- Mathematical notation validity.
-- Schema compliance.
+- Summary and paraphrase fidelity.
+- Slide-level relevance and content fit.
+- Mathematical source validity.
 - Speaker-note usefulness.
+- Schema compliance and provenance coverage.
+
+Evaluate against human-authored and deterministic-template baselines where possible.
 
 ## 3. CanvasMind evaluation
 
 Measure:
-- Layout validity.
-- Overlap and clipping.
-- Content fit.
-- Visual hierarchy.
-- Consistency.
-- Responsive or viewport behaviour where supported.
-- Scene validity.
-- Animation validity.
-- Edit locality.
+- Layout and component-schema validity.
+- Overlap, clipping and overflow.
+- Text/content fit.
+- Visual hierarchy and consistency.
+- Alignment, spacing and balance.
+- Asset-slot classification correctness.
+- Compliance with protected component boundaries.
+- Animation validity and stable target references.
+- Targeted edit locality (unrequested components remain unchanged).
+- Browser render success and measured runtime performance.
 
 ## 4. SVGGen evaluation
 
 Measure:
-- Vector IR validity.
-- Render success.
-- Diagram topology correctness.
-- Label and connector correctness.
+- Vector IR schema validity.
+- Render success through the supported SVG.js adapter.
+- Diagram topology and connector correctness.
+- Label accuracy and legibility.
 - Visual similarity to intended structure.
-- Editability.
-- Bounds and overflow.
-- Modification correctness.
+- Editability and stable element references.
+- Bounds, clipping and overflow.
+- Correctness of targeted modifications.
 
-## 5. End-to-end evaluation
+## 5. Editing and image-slot evaluation
+
+The editing system needs its own acceptance tests:
+- A replace operation is accepted only for a replaceable image slot.
+- Replacement is rejected for AI-managed structured visuals and protected components.
+- Slot/component ID remains unchanged.
+- Frame, bounds, fit mode, clipping and stacking order remain unchanged.
+- Animation references remain unchanged and continue to target the stable wrapper/container.
+- New images decode and render correctly within the slot.
+- Invalid or oversized assets are rejected safely.
+- Undo and revision restore the previous asset reference/version.
+- Prompt-based visual edits update only intended targets unless a broader change was requested.
+
+## 6. End-to-end evaluation
 
 Evaluate:
 - Time to first usable presentation.
-- Generation success rate.
+- Generation completion rate.
 - Number of repair iterations.
+- Source fidelity and unsupported-claim rate.
+- Visual quality and coherence across slides.
 - User edit effort.
-- Visual quality.
-- Source fidelity.
-- Runtime performance.
-- Project recovery and revision restoration.
+- Prompt-edit success and edit locality.
+- Asset upload and replacement success.
+- Rendering performance and reliability.
+- Project save, recovery and revision restoration.
 
-## 6. Baselines
+## 7. Baselines and ablations
 
-Compare models against:
+Compare against:
 - Deterministic templates.
-- Rule-based generation.
-- Existing general-purpose models as evaluation references where available and permitted.
-- Ablations with/without classical NLP preprocessing.
-- Shared versus specialised tokenisation experiments.
+- Rule-based content/layout generation.
+- Larger general-purpose models as evaluation references where permitted.
+- Ablations with and without classical NLP preprocessing.
+- Shared versus specialised tokenizer experiments.
+- Model-only versus model-plus-validator pipelines.
 
-## 7. Human evaluation
+Ablations should isolate the contribution of each subsystem rather than compare only whole-system outputs.
 
-Use a consistent rubric and blind comparisons where possible. Separate factual fidelity, narrative quality, visual quality and usability rather than combining them into one subjective score.
+## 8. Human evaluation
+
+Use a consistent rubric and blind comparisons where practical. Score factual/source fidelity, narrative quality, visual quality, usability and editability separately. Do not collapse all dimensions into a single subjective score without retaining the individual results.
+
+## 9. Evaluation gates
+
+Before a model or capability is considered MVP-ready, define minimum thresholds for schema validity, task success, semantic quality, render correctness, latency and recovery behaviour. Thresholds are currently open and must be grounded in baseline measurements.

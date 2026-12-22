@@ -1,33 +1,37 @@
 # 12 — Project Storage and Versioning
 
-**Status:** Proposed
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** Proposed persistence design  
 **Project:** OffPoint
 
 ## 1. Project management
 
-Support:
-- Create.
-- Open.
-- Rename.
-- Duplicate.
-- Archive or delete.
-- Recent projects.
+The MVP should support:
+- Create and open projects.
+- Rename and duplicate projects.
+- Archive or delete projects.
 - Search projects.
+- List recent projects.
 
-Each project owns its presentation state, assets, source files, history and relevant generation metadata.
+Each project owns its presentation state, source documents, assets, revision history and relevant generation metadata.
 
-## 2. Canonical source
+## 2. Canonical project state
 
-Canonical project state consists of:
-- Project metadata.
+Canonical state includes:
+- Project metadata and presentation constraints.
 - Presentation IR.
-- Uploaded source documents.
-- Asset files and configurations.
-- Revision history.
+- Original uploaded knowledge files.
+- Derived document/section index where needed.
+- User-uploaded image assets.
+- SVGGen structured vector assets.
+- Asset versions and references.
+- Model and generation metadata required for reproducibility.
+- Revision snapshots and operation history.
 
-Generated HTML is reproducible output where practical, not the sole source of truth.
+Rendered HTML is derived output and must not be the only stored representation of the presentation.
 
-## 3. Suggested directory structure
+## 3. Conceptual directory structure
 
 ```text
 projects/
@@ -38,9 +42,8 @@ projects/
     │   ├── neural_networks.md
     │   └── notes.txt
     ├── assets/
-    │   ├── svg/
     │   ├── images/
-    │   └── scenes/
+    │   └── vectors/
     ├── versions/
     │   ├── v001.snapshot
     │   ├── v002.snapshot
@@ -49,33 +52,54 @@ projects/
         └── presentation.html
 ```
 
-## 4. Versioning
+This is illustrative, not a committed storage layout.
 
-Git-inspired behaviour, without requiring actual Git:
-- Automatic saves.
-- Snapshots.
+## 4. Versioning model
+
+Use Git-inspired behaviour without requiring actual Git in the application:
+- Automatic saving.
+- Complete PIR snapshots at checkpoints.
 - Operation history between snapshots.
-- Named revisions.
-- Revision notes.
-- Restore previous revision.
+- Named revisions and notes.
+- Restore previous revisions.
 - Compare revisions.
 - Asset versioning.
 
-## 5. Snapshot strategy
+A revision must identify the exact asset versions it references. Restoring a previous PIR without restoring or resolving its assets is not a valid restoration.
 
-Store complete PIR snapshots at checkpoints and operation records between snapshots. Snapshot frequency and compaction policy should be measured.
+## 5. Atomic updates
 
-Asset revisions must remain addressable so restoring an old PIR snapshot also restores the correct asset versions.
+PIR and related asset-reference changes should be committed atomically. A failed image replacement or AI edit must not leave the project pointing to a missing asset or partially updated state.
 
-## 6. Atomic persistence
+For image replacement, upload and validate the new asset first, then update the slot reference in a transaction. Preserve the prior asset version for undo and history according to the project's retention policy.
 
-Use safe write/commit mechanisms. A failed update must not leave a partially written project state. Define recovery behaviour after process or machine failure.
+## 6. Autosave and recovery
 
-## 7. Open questions
+Define:
+- Autosave triggers and debounce behaviour.
+- Snapshot frequency and history compaction.
+- Recovery after process termination or machine failure.
+- Conflict handling for concurrent sessions if supported.
+- Backup and restore strategy.
 
-- Local-first storage or server-backed storage?
-- Database versus filesystem metadata?
-- Maximum project size?
-- Snapshot frequency?
-- Autosave debounce and conflict handling?
-- Backup and recovery policy?
+These values should be decided through product and implementation testing.
+
+## 7. Storage architecture — open decision
+
+Possible approaches include:
+- Local-first filesystem storage.
+- Server-backed database plus object storage.
+- A hybrid architecture.
+
+Do not select a storage system solely because it is familiar. Evaluate project size, asset handling, user access, deployment cost, backup requirements and future collaboration needs.
+
+## 8. Open questions
+
+- Local-first or server-backed MVP?
+- Which database stores metadata and revision events?
+- Where are uploaded assets stored?
+- Maximum project and asset storage limits?
+- Snapshot frequency and history retention?
+- Autosave debounce and concurrent-edit policy?
+- Backup, recovery and deletion semantics?
+- How are orphaned asset versions garbage-collected without breaking history?

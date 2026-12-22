@@ -1,6 +1,8 @@
 # 10 — Orchestration, Presentation Actions and Execution
 
-**Status:** Proposed
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** Proposed execution model  
 **Project:** OffPoint
 
 ## 1. Deterministic orchestrator
@@ -8,104 +10,137 @@
 The orchestrator coordinates work but is not a neural model.
 
 Responsibilities:
-- Interpret the normalised presentation brief.
-- Create tasks.
-- Track dependencies.
-- Route tasks to the appropriate model adapter.
-- Manage retries and errors.
-- Validate model outputs.
-- Update PIR through controlled actions.
+- Read the normalised presentation brief and current application state.
+- Decompose requests into typed tasks.
+- Track task dependencies and execution status.
+- Route tasks through a capability registry to the correct model adapter.
+- Manage timeouts, retries and errors.
+- Validate model-specific outputs.
+- Map accepted proposals to PAP operations.
+- Trigger rendering and persistence after successful state updates.
 
 ## 2. Task decomposition
 
-A request becomes a task graph. Each task includes:
+A user goal becomes a task graph. A task may contain:
 - Task ID.
 - Task type.
-- Target model.
+- Target model/adapter.
+- Target project, slide, component or asset references.
 - Input references.
 - Dependencies.
 - Expected output type.
-- Execution status.
+- Constraints and budget.
+- Execution status and error information.
 
-Example:
+Illustrative task:
 
 ```json
 {
   "task_id": "task-104",
+  "task_type": "vector.diagram.generate",
   "model": "SVGGen",
-  "task_type": "diagram.generate",
   "input_ref": "diagram-request-04",
   "depends_on": ["task-101"],
   "expected_output": "vector_ir"
 }
 ```
 
-Tasks can run in parallel when they do not depend on each other.
+Independent tasks may run in parallel after their dependencies are satisfied.
 
-## 3. Routing
+## 3. Task decomposition versus action generation
 
-Use a capability registry mapping task types to models and adapters. Routing is deterministic and based on explicit task type, not free-form model self-selection.
+These are separate responsibilities:
 
-## 4. Presentation Action Protocol (PAP)
+- **Task decomposition:** Determine what work must happen and in what dependency order.
+- **PAP action generation:** Determine which exact application-state mutations are proposed by the accepted result.
 
-PAP defines typed operations for changing PIR.
+Do not collapse these into one unconstrained model response. The orchestrator plans tasks; adapters map validated output into typed application operations.
 
-Candidate operation families:
-- Create slide.
-- Update slide.
-- Delete slide.
-- Reorder slide.
-- Create content block.
-- Update content block.
-- Delete content block.
-- Set composition.
-- Create or update asset.
-- Attach asset.
-- Set animation.
-- Update math source or style.
+## 4. Routing
 
-Each operation should specify target IDs, typed values, preconditions and expected effects.
+Use a deterministic capability registry mapping task types to specialised models and adapters. Routing must not depend on a model freely selecting itself or invoking arbitrary tools.
 
-## 5. Action Engine lifecycle
+Examples:
+- Narrative structure/content → NarrativeLM.
+- Layout/composition/animation specification → CanvasMind.
+- Diagram/vector asset generation or modification → SVGGen.
+- Direct image-slot replacement → deterministic application operation, not a neural generation task.
 
-1. Receive proposed action.
-2. Validate action schema.
+## 5. Presentation Action Protocol (PAP)
+
+PAP is a typed application mutation protocol. Candidate operation families include:
+
+- Create, update, delete and reorder slides.
+- Create, update and delete content blocks.
+- Set or update slide composition.
+- Create, update and attach structured assets.
+- Set or update supported animation specifications.
+- Update LaTeX source or math style.
+- Replace the asset reference in a permitted image slot.
+- Apply supported text-style or layout changes.
+
+Each operation should define target IDs, typed values, preconditions, expected effects and relevant policy requirements. Exact operation schemas remain open.
+
+PAP is not a universal neural request format. Models produce their own output structures; adapters map accepted output to PAP.
+
+## 6. Action Engine lifecycle
+
+1. Receive a candidate PAP operation or batch.
+2. Validate operation schema and version.
 3. Resolve target references.
-4. Validate constraints and capabilities.
-5. Apply to a working copy or transaction.
-6. Validate resulting PIR.
-7. Commit atomically.
-8. Record history.
-9. Trigger rendering of affected content.
+4. Check component role, editability policy and renderer capability.
+5. Check constraints and numeric bounds.
+6. Apply operations to a working copy or transaction.
+7. Validate the resulting PIR and asset references.
+8. Commit atomically.
+9. Record a revision/history event.
+10. Trigger rendering of affected content.
 
-On failure, rollback the transaction and report a structured error.
+On failure, rollback the transaction and return a structured error. No partially applied state should be committed.
 
-## 6. Model output versus action execution
+## 7. Image replacement operation
 
-A model output is a proposal, not permission to execute arbitrary code. The adapter converts validated output into approved application operations. The Action Engine remains the authority for state changes.
+A direct image replacement must:
+- Target an existing component classified as a user-replaceable image slot.
+- Validate that the new asset is an allowed raster type and has passed image decoding and size checks.
+- Update the slot's asset reference/version only.
+- Preserve component ID, bounds, fit mode, clip, stacking order and animation reference.
+- Preserve or create an undo/revision record.
+- Reject attempts to replace AI-managed vector visuals or protected components through the direct replacement path.
 
-## 7. Targeted editing
+Animations target the stable component container, not the replaceable image node.
 
-For a user edit:
-- Identify the target.
-- Read relevant current PIR state.
-- Build the appropriate model-specific request.
-- Generate proposed changes.
-- Validate and apply only affected operations.
-- Save a revision.
+## 8. Model output versus execution authority
 
-Avoid regenerating the entire presentation when the request affects one slide or asset.
+A model output is a proposal, not authority to execute code or mutate persistent state. The adapter validates it and maps it to approved PAP operations. The Action Engine is the only controlled path for applying those operations to PIR.
 
-## 8. Error handling
+## 9. Targeted prompt-based editing
 
-Define:
-- Schema error.
-- Missing reference.
-- Unsupported operation.
-- Constraint violation.
-- Model timeout.
+For prompt-based editing:
+1. Resolve the user's target or ask the UI to identify an ambiguous target.
+2. Read only the relevant current PIR state and constraints.
+3. Decompose the requested change.
+4. Build the appropriate model-specific request.
+5. Generate and validate a proposal.
+6. Map the proposal to targeted PAP operations.
+7. Enforce editability and renderer policies.
+8. Apply changes transactionally.
+9. Save a revision and re-render affected content.
+
+Prompt-based editing remains part of the MVP. A targeted edit should not regenerate the complete presentation unless the request genuinely requires a broad redesign.
+
+## 10. Error handling
+
+Define structured errors for:
+- Invalid request schema.
 - Invalid model output.
+- Missing or stale reference.
+- Unsupported operation.
+- Editability-policy violation.
+- Constraint or bounds violation.
+- Asset validation failure.
+- Model timeout or unavailable model.
 - Renderer failure.
 - Transaction conflict.
 
-Retry only errors that are plausibly transient or recoverable. Do not retry deterministic validation failures indefinitely.
+Retry only plausibly transient failures. Do not repeatedly retry deterministic schema or policy failures.

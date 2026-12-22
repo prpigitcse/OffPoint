@@ -1,97 +1,92 @@
 # 04 — Limitations and Risks
 
-**Status:** Draft risk register
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** Risk register baseline  
 **Project:** OffPoint
 
 ## 1. Small-model capability
 
-Models around 100–200M parameters may struggle with long-range reasoning, complex instructions, robust mathematical derivation and high-quality visual composition.
+Models in the approximate 100–200M parameter range may struggle with long-range reasoning, complex instructions, robust mathematical derivation, detailed layout planning and consistent structured output.
 
-Mitigations:
-- Narrow task definitions.
-- Small, explicit input contracts.
-- Structured output grammars.
-- Short and relevant context.
-- Deterministic validation.
-- Tool-based rendering and execution.
+**Mitigations:**
+- Keep each model's task narrow.
+- Use small, explicit model-specific contracts.
+- Bound the context supplied to each model.
+- Use structured decoding and deterministic validation where practical.
 - Benchmark each capability independently.
-- Increase model size only when experiments justify it.
+- Compare against rule-based and larger-model baselines.
+- Change architecture or model size only when experiments justify it.
 
-No capability should be assumed from parameter count alone.
+Parameter count is not a quality guarantee.
 
-## 2. Schema compliance is not semantic correctness
+## 2. Structural validity is not semantic correctness
 
-A valid JSON response can still contain incorrect, incomplete or poor-quality content.
+A schema-valid output may still be incorrect, incomplete, irrelevant or visually poor. Validate separately:
 
-Validate separately:
-- Structural/schema validity.
-- Referential integrity.
+- Schema and grammar compliance.
+- ID and reference integrity.
 - Semantic correctness.
-- Visual quality.
 - Source fidelity.
-- Runtime/rendering correctness.
+- Visual quality and content fit.
+- Accessibility and responsive behaviour where supported.
+- Rendering and runtime correctness.
 
 ## 3. User knowledge may be incomplete or incorrect
 
-Document-only mode preserves the supplied knowledge boundary; it does not guarantee that the supplied material is true.
+The user-supplied-only boundary does not guarantee that supplied facts are true. NarrativeLM may misinterpret, omit a qualification, introduce an unsupported explanation or miss a contradiction.
 
-NarrativeLM may:
-- Misinterpret a passage.
-- Omit an important qualification.
-- Introduce an unsupported explanation.
-- Fail to notice contradictions.
+**Mitigations:** retain source references; distinguish source-derived, paraphrased and model-generated connective content; flag ambiguity; allow review; and avoid presenting model additions as facts from the uploaded source.
 
-Mitigations:
-- Retain source references.
-- Mark source-derived versus connective/generated explanations.
-- Flag ambiguous or insufficient input.
-- Allow user review before final rendering.
-- Avoid presenting unsupported claims as sourced facts.
+## 4. Prompt injection in uploaded content
 
-## 4. Prompt injection in uploaded documents
+Uploaded files and explanation text are untrusted input. They must not override application instructions, policies, model constraints or tool permissions. Treat embedded instructions as content unless the user explicitly expresses them through the UI's intended instruction channel. Never execute uploaded text as code.
 
-Uploaded files are untrusted data. Text inside a file must not override system or application instructions.
+## 5. Context length and retrieval quality
 
-Treat document content as knowledge to analyse, not executable instructions. Escape or isolate content when constructing model prompts.
+Long or numerous files can exceed a small model's context window. Relevant sections may also be omitted by simple retrieval.
 
-## 5. Context length
+**Mitigations:** parse into sections, preserve provenance, use structural and keyword selection, create bounded topic-specific context and measure retrieval recall. Add embeddings only when the simpler baseline proves inadequate.
 
-A large number of long files may exceed a small model's context window.
+## 6. Mathematical reliability
 
-Potential strategy:
-- Parse into sections.
-- Select relevant sections deterministically or using lightweight retrieval.
-- Generate a content outline first.
-- Supply slide-specific context in later calls.
-- Preserve source IDs and locations.
+MathJax rendering verifies typesetting, not mathematical correctness. Mathematical expressions can be syntactically valid and semantically wrong. Use syntax validation, numerical/shape checks where applicable and human review for derivations.
 
-Exact context limits must be measured for each model.
+## 7. Image replacement and animation coupling
 
-## 6. Mathematical correctness
+Replacing an image can break composition or animation if animation timelines target the asset element directly or if the replacement changes intrinsic dimensions unexpectedly.
 
-LaTeX rendering proves only that an expression can be typeset, not that it is mathematically correct.
+**Mitigations:**
+- Represent replaceable media as an explicit image-slot component.
+- Keep a stable wrapper/container and component ID.
+- Preserve slot bounds, clipping, stacking order and animation binding on replacement.
+- Animate the stable container, not the replaceable asset node.
+- Fit or crop within the existing frame; do not stretch images to arbitrary dimensions.
+- Validate asset type, decoding, dimensions and size before committing.
+- Apply replacement atomically and preserve undo/revision history.
 
-Possible later checks:
-- Syntax validation.
-- Dimensional or shape checks.
-- Numerical substitution.
-- Symbolic equivalence where tooling permits.
-- Human review for derivations.
+The MVP requires a minimal editability classification. A richer configurable permission system is deferred.
 
-## 7. Visual execution and security
+## 8. Model output and code execution security
 
-Models must not emit arbitrary executable JavaScript that is blindly run by the application.
+Models must not generate arbitrary JavaScript that the application blindly executes. Prefer typed IR, allowlisted CSS/animation properties and validated SVG operations. Sanitise markup and validate assets before rendering.
 
-Prefer typed IR and allowlisted renderer operations. Apply resource limits and sanitisation to HTML, SVG, CSS and scene configuration.
+## 9. SVG safety
 
-## 8. Performance and hardware
+SVG can contain active or externally referenced content. User-uploaded SVG is not part of the initial media upload baseline. SVGGen output must use a restricted structured representation and a controlled renderer. Avoid accepting arbitrary SVG markup as trusted input.
 
-The development laptop has limited memory and no discrete GPU. Training will likely require cloud GPU resources. Local inference performance must be measured rather than assumed.
+## 10. Performance and hardware
 
-## 9. Dataset and licensing
+The development laptop has limited memory and no discrete GPU. Training may require cloud GPU resources. Local inference, browser rendering and animation performance must be measured on target devices rather than assumed.
 
-Training data may contain copyrighted, incompatible or low-quality material. Track provenance and licence terms. Do not assume that an openly accessible document is automatically suitable for redistribution or model training.
+## 11. Dataset provenance and licensing
 
-## 10. Project complexity
+Training data may be copyrighted, incompatible with intended distribution or low quality. Track dataset provenance, licences, transformations and splits. Public availability does not automatically grant rights for training or redistribution.
 
-Three models plus rendering engines, editing and version control are a substantial project. Build vertical slices and validate contracts early. Do not develop every subsystem in parallel before the IR and model interfaces stabilise.
+## 12. Project and revision integrity
+
+Incorrect history handling can lose edits or restore mismatched assets. Persist PIR and asset references transactionally. Asset versions referenced by snapshots must remain addressable for restoration.
+
+## 13. Scope complexity
+
+Three neural models, orchestration, editing, rendering and versioning remain a significant project. Build vertical slices. Stabilise core application contracts and prove each model's contribution before expanding the editor or adding infrastructure.

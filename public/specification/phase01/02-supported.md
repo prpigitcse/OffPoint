@@ -1,89 +1,164 @@
 # 02 — Supported in the MVP
 
-**Status:** Draft baseline
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** MVP baseline  
 **Project:** OffPoint
+
+This document describes the first-release capability boundary. Items marked as MVP are in scope; detailed limits and schemas may still require validation.
 
 ## 1. User input
 
-### Structured constraints
+### 1.1 Structured presentation constraints
 
-Proposed UI fields:
+The UI should provide sensible defaults and allow optional fields where appropriate. Initial fields:
+
 - Presentation type.
 - Target audience.
-- Slide count.
+- Slide count or target slide count.
 - Content depth.
-- Design style.
-- Colour theme.
+- Design style and theme.
+- Optional primary and secondary colour selector.
 - Visual complexity.
 - Animation level.
-- Mathematical content preference.
-- Speaker notes preference.
+- Mathematical-content preference.
+- Speaker-notes preference.
 
-The UI should provide sensible defaults. The user should not need to fill every field.
+These fields are explicit application data. Do not infer them again from free text when the user has already set them.
 
-### Natural-language explanation
+### 1.2 Natural-language explanation
 
-One text area allows the user to describe:
-- Topic and intended message.
-- Concepts that must be covered.
-- Desired emphasis.
-- Things to avoid.
-- Context not captured by structured fields.
+A single explanation field captures the topic, purpose, intended message, concepts to emphasise, exclusions and additional context. It is supplemental context and instructions, not a replacement for the mandatory knowledge file.
 
-### Knowledge files
+### 1.3 Required knowledge files
 
-Supported:
+At least one valid knowledge file is required:
+
 - Markdown (`.md`).
 - Plain text (`.txt`).
-- Multiple files per project/presentation, subject to configurable file and total-context limits.
 
-The original uploaded file must be preserved. Parsing produces derived representations and must not overwrite the source.
+Multiple files may be supported subject to configurable file-count, size and context limits. Original files are preserved; parsing creates derived representations and must not overwrite the original source.
+
+### 1.4 Presentation media assets
+
+Separate from knowledge files, users may upload raster images for use in presentations. Initial candidate formats:
+
+- PNG.
+- JPEG/JPG.
+- WebP.
+
+These assets may be assigned to explicit user-replaceable image slots. They are not parsed as knowledge sources and do not satisfy the mandatory `.md`/`.txt` requirement.
 
 ## 2. Knowledge handling
 
-- Text extraction.
-- Markdown heading and block recognition.
-- Paragraph, list, table, blockquote and fenced-code recognition where present.
-- Basic text encoding validation and normalisation.
-- Logical segmentation by Markdown structure and text heuristics.
-- Source filename and section/line provenance.
-- User explanation may be included as a separate knowledge/instruction source.
+MVP input processing includes:
 
-No external search or retrieval is performed in the MVP.
+- Text encoding validation and line-ending normalisation.
+- Markdown heading and block recognition through a mature parser.
+- Paragraph, ordered/unordered list, table, blockquote and fenced-code recognition where supported.
+- Preservation of inline and block LaTeX source text.
+- TXT paragraph detection and line-range preservation.
+- Logical segmentation by document structure and lightweight text heuristics.
+- Source filename, document ID, heading path and line-range provenance where available.
+- Separate treatment of explanation-field content and uploaded knowledge.
 
-## 3. Generation
+External web search, external retrieval and external source injection are not supported in the MVP.
 
-- NarrativeLM generates presentation content.
-- CanvasMind generates visual composition.
-- SVGGen generates vector assets where requested by the composition plan.
-- LaTeX source can be represented in the Presentation IR and rendered using MathJax.
-- HTML is the initial output format.
+## 3. Neural generation
 
-## 4. Editing
+- NarrativeLM generates slide structure, titles, content blocks, summaries, equations and speaker notes where requested.
+- CanvasMind generates visual hierarchy, component layouts, dimensions, composition and supported animation specifications.
+- SVGGen generates or modifies structured vector assets when a composition task requires them.
+- Each model uses its own request and response schema through its own adapter.
+- The orchestrator may execute independent tasks in parallel.
+- Model output is validated before it is converted into application state changes.
 
-- Manual editing of text content.
+## 4. Presentation output and rendering
+
+- HTML is the initial presentation output.
+- HTML/CSS represents slide structure, layout and text.
+- SVG.js supports SVG construction/manipulation for structured vector graphics.
+- GSAP supports the defined animation subset.
+- MathJax renders stored LaTeX source.
+- No native PixiJS or Three.js scene runtime is required in the MVP.
+
+## 5. Editing
+
+### 5.1 Manual text editing
+
+- Edit text in supported content blocks.
 - Add and delete text blocks.
-- Change text size, font family, colour and alignment.
-- Prompt-based editing of layout, graphics, scenes and animation.
-- Undo/redo.
-- Save modifications through the same IR update mechanism.
+- Change font family, font size, colour and alignment.
+- Undo and redo supported edits.
+- Persist edits through PIR and the Action Engine.
 
-## 5. Project and revision management
+### 5.2 Direct image replacement
+
+- Upload a supported raster image.
+- Select an explicitly designated user-replaceable image slot.
+- Replace the slot's asset reference while preserving its component identity and layout frame.
+- Support a fit mode such as `cover` or `contain`; crop adjustment may be included within the slot bounds.
+- Preserve clipping, stacking order and animation binding.
+
+Direct replacement is not available for SVGGen diagrams, charts, connected illustrations, layout containers or protected animation components.
+
+### 5.3 Prompt-based AI editing
+
+Prompt-based editing remains an MVP capability. It can request supported targeted changes to:
+
+- Layout and composition.
+- Visual hierarchy and style.
+- Structured SVG/vector assets.
+- Supported animation settings.
+- Other non-text visual refinements represented in PIR.
+- Text content when routed to the appropriate model, while manual text editing remains available.
+
+The orchestrator determines the task and model. The model proposes changes; validated PAP operations and the Action Engine apply them. Targeted edits should avoid regenerating the complete presentation unnecessarily.
+
+### 5.4 Basic component editability boundary
+
+The MVP must minimally distinguish:
+
+1. User-replaceable image slots.
+2. AI-managed structured visuals.
+3. Protected layout and animation components.
+
+The detailed future-facing editability-policy system may be richer later. The MVP only needs enough explicit metadata and validation to prevent an image replacement or prompt edit from unintentionally changing protected structure.
+
+## 6. Project and revision management
 
 - Multiple projects.
-- Create, open, rename, duplicate and delete/archive projects.
+- Create, open, rename, duplicate, archive or delete projects.
+- Recent-project listing and project search.
 - Automatic saving.
-- Revision snapshots.
-- Revision history and restoration.
-- Named revisions and change records.
+- Revision snapshots and operation history.
+- Named revisions and revision notes.
+- Restore a previous revision.
+- Asset version references sufficient to restore the image/vector state associated with a revision.
 
-## 6. Rendering technologies under consideration
+Storage implementation remains open.
 
-- HTML/CSS for slide structure and text.
-- SVG.js for SVG manipulation/execution.
-- PixiJS for 2D scenes.
-- Three.js for 3D scenes.
-- GSAP for animation.
-- MathJax for LaTeX rendering.
+## 7. MVP technology baseline
 
-These are proposed implementation choices and should be validated against the complexity and performance of the MVP.
+| Concern | MVP baseline |
+|---|---|
+| Application UI | Existing web application stack; implementation details reviewed separately |
+| Slide structure and layout | HTML/CSS |
+| Vector construction/manipulation | SVG.js |
+| Animation | GSAP |
+| Mathematical typesetting | MathJax |
+| Structured presentation state | Presentation IR |
+| Controlled updates | PAP and Action Engine |
+| 2D/3D scene engines | No PixiJS or Three.js dependency in MVP |
+
+## 8. Explicitly not supported
+
+- PDF/DOCX/PPTX knowledge ingestion.
+- External web or academic search.
+- User-uploaded SVG, GIF or video as image-slot assets in the initial baseline.
+- Arbitrary direct replacement of every visual element.
+- Manual SVG node/path editing.
+- Manual 3D object manipulation.
+- Full animation timeline editing.
+- Drag-and-drop freeform slide layout editing.
+- PPTX/PDF/video export.

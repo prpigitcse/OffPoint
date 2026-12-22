@@ -1,65 +1,74 @@
 # 06 — Neural Model Specifications
 
-**Status:** Proposed responsibilities
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** Responsibility baseline; detailed capabilities require evaluation  
 **Project:** OffPoint
 
 ## 1. NarrativeLM
 
 ### Mission
 
-Transform user-provided knowledge and explicit presentation requirements into a coherent presentation narrative and structured content.
+Transform supplied knowledge and explicit presentation requirements into a coherent presentation narrative and structured content.
 
 ### Responsibilities
 
-- Identify concepts and subtopics.
-- Organise a logical narrative.
-- Propose slide sequence and titles.
-- Generate explanations and summaries.
-- Condense or expand supplied material.
-- Generate speaker notes.
-- Generate LaTeX source for mathematical expressions.
-- Preserve source references where provided.
-- Identify gaps, ambiguity and conflicting statements in the supplied knowledge.
+- Identify topics, concepts and subtopics in the supplied context.
+- Organise a logical narrative and slide sequence.
+- Generate titles, explanations, summaries and key takeaways.
+- Condense or expand supplied material while preserving meaning and qualifications.
+- Generate speaker notes when requested.
+- Produce LaTeX source for mathematical content where appropriate.
+- Attach source references when the input provides provenance.
+- Identify missing information, ambiguity and apparent contradictions in the supplied material.
+- Distinguish source-derived statements from model-generated connective explanation.
 
 ### Non-responsibilities
 
-- Web search.
-- External knowledge ingestion.
-- HTML/CSS generation.
-- SVG path construction.
-- PixiJS or Three.js scene generation.
-- DOM manipulation.
-- Project persistence.
+- Web search or external knowledge retrieval.
+- Independent authoritative fact verification.
+- HTML/CSS layout generation.
+- SVG path construction or vector asset editing.
+- Animation or renderer configuration.
+- DOM manipulation or arbitrary code execution.
+- Project persistence and direct PIR mutation.
 
 ### Design considerations
 
-NarrativeLM should receive focused knowledge context rather than an unbounded dump of every uploaded file. It should distinguish source-derived content from connective explanation.
+NarrativeLM should receive a bounded and relevant knowledge context, not an unfiltered dump of all uploaded files. It should obey explicit UI constraints and preserve source fidelity. It must not silently turn a plausible explanation into a sourced fact.
 
 ## 2. CanvasMind
 
 ### Mission
 
-Translate structured slide content and visual constraints into a visual composition.
+Translate structured slide content and visual constraints into a coherent visual composition that the application can represent and render.
 
 ### Responsibilities
 
-- Select layout patterns.
-- Establish visual hierarchy.
-- Define component positions and dimensions.
-- Specify HTML/CSS-oriented composition.
-- Specify PixiJS 2D scenes when needed.
-- Specify Three.js 3D scenes when needed.
-- Configure GSAP animation behaviour.
-- Request SVG assets from SVGGen.
-- Propose targeted layout and visual modifications.
+- Select suitable layout patterns.
+- Establish visual hierarchy, alignment, spacing and balance.
+- Define component identities, positions, dimensions and relationships.
+- Specify HTML/CSS-oriented composition using supported properties and component types.
+- Determine where an image slot, structured vector asset or protected layout component is appropriate.
+- Request SVGGen assets when structured vector content is required.
+- Specify supported GSAP animation behaviour and stable animation targets.
+- Propose targeted layout, style and visual modifications for prompt-based editing.
+- Respect editability classifications and slot boundaries in the current PIR.
 
 ### Non-responsibilities
 
 - Authoritative factual research.
-- Rewriting the entire narrative without request.
-- Direct DOM execution.
-- Unrestricted arbitrary code execution.
-- Persistent project storage.
+- Rewriting the narrative unless explicitly tasked and routed to an appropriate content operation.
+- Arbitrary executable JavaScript generation.
+- Direct DOM access or browser automation.
+- Direct persistent PIR mutation.
+- Native PixiJS scene generation in the MVP.
+- Three.js scene generation or integration; Three.js is dropped from the current direction.
+- General-purpose 3D scene authoring.
+
+### Design considerations
+
+CanvasMind operates on structured content and constraints, not raw unbounded user text alone. It should use a bounded component/layout vocabulary. Animation specifications should target stable component wrappers. Replacing an image asset inside a slot must not invalidate the timeline target.
 
 ## 3. SVGGen
 
@@ -69,30 +78,35 @@ Generate and modify editable vector graphics through a structured vector represe
 
 ### Responsibilities
 
-- Diagrams.
-- Flowcharts.
+- Diagrams and flowcharts.
 - Technical illustrations.
 - Icons and simple infographic elements.
-- Vector shapes, paths, connectors and labels.
-- Grouping and styling.
-- Targeted vector modification operations.
+- Shapes, paths, connectors, labels and groups.
+- Vector styling and layout within a bounded vector canvas.
+- Targeted modifications to existing vector assets.
+- Maintain stable element IDs and references where practical.
 
 ### Non-responsibilities
 
 - Full slide composition.
-- Presentation narrative.
-- HTML page generation.
-- 3D scene generation.
+- Presentation narrative generation.
+- Full HTML page generation.
+- Native 3D scene generation.
 - Arbitrary script execution.
+- Direct persistent project mutation.
 
-### Vector IR
+### Vector representation
 
-SVGGen should produce structured vector IR rather than relying exclusively on raw SVG strings. SVG.js acts as the execution/manipulation adapter.
+SVGGen should produce structured vector IR, not rely exclusively on unrestricted raw SVG strings. SVG.js is the application-side construction/manipulation adapter. The accepted vector representation must be validated before rendering.
 
-## 4. Model size
+## 4. Model size and architecture
 
-Approximately 100–200M parameters per model is an initial research target. Final parameter counts must follow empirical experiments. A smaller model with a narrow, reliable task may be preferable to a larger model with weakly defined responsibilities.
+Approximately 100–200M parameters per model is an initial experimental target only. Each model may use a different architecture family, context length, objective, vocabulary size or decoding strategy. Final choices must be based on task-specific evaluation and compute constraints.
 
-## 5. Model collaboration
+## 5. Collaboration model
 
-Models collaborate through deterministic orchestration and application-level representations. They do not directly exchange free-form conversational messages.
+The three models do not collaborate by exchanging free-form conversational messages. The deterministic orchestrator decomposes work and routes model-specific requests. Accepted outputs are represented in the application through validated state changes and the shared PIR.
+
+## 6. Capability validation
+
+A model responsibility is not considered implemented merely because it has a schema. Each capability needs representative training/evaluation examples, measurable acceptance criteria and a baseline comparison. The MVP should use deterministic fallbacks or templates where a model capability is not yet reliable.

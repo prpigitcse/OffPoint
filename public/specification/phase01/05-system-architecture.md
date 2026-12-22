@@ -1,115 +1,182 @@
 # 05 — System Architecture
 
-**Status:** Proposed architecture
+**Specification release:** 0.1.1  
+**Updated:** 21 December 2026  
+**Status:** Proposed MVP architecture  
 **Project:** OffPoint
 
 ## 1. Architectural overview
 
-The system consists of six logical layers.
+The MVP is organised into six logical layers:
 
-1. User interface.
-2. Deterministic intelligence and orchestration.
-3. Specialised neural models.
-4. Application data and action execution.
-5. Rendering.
-6. Persistence and project management.
+1. User interface and project interaction.
+2. Input validation, document parsing and classical NLP.
+3. Deterministic orchestration and model-specific adapters.
+4. Specialised neural models.
+5. Application state, PAP, Action Engine and rendering.
+6. Persistence, assets and revision history.
 
-## 2. High-level flow
+These are logical boundaries, not necessarily separate deployable services.
+
+## 2. High-level generation flow
 
 ```mermaid
 flowchart TD
     UI[Presentation UI]
-    INPUT[Structured constraints + user explanation + MD/TXT]
-    NLP[Classical NLP and document parser]
+    INPUT[Constraints + explanation + required MD/TXT]
+    MEDIA[Optional user image assets]
+    PARSE[Validation, document parser and classical NLP]
+    BRIEF[Presentation brief and bounded knowledge context]
     ORCH[Deterministic orchestrator]
+    NA[NarrativeLM adapter]
     N[NarrativeLM]
-    C[CanvasMind]
-    S[SVGGen]
-    PIR[Presentation IR]
+    NV[Model-specific output validation and PAP mapping]
     PAP[Presentation Action Protocol]
-    ENGINE[Action Engine and validation]
-    RENDER[HTML renderer]
-    STORE[Project and revision storage]
+    AE[Action Engine]
+    PIR[(Presentation IR)]
+    CA[CanvasMind adapter]
+    C[CanvasMind]
+    SA[SVGGen adapter]
+    S[SVGGen]
+    R[HTML/CSS renderer + SVG.js + GSAP + MathJax]
+    STORE[(Project, source, assets and revision storage)]
 
     UI --> INPUT
-    INPUT --> NLP
-    NLP --> ORCH
-    ORCH --> N
-    N --> PIR
+    UI --> MEDIA
+    INPUT --> PARSE
+    PARSE --> BRIEF
+    BRIEF --> ORCH
+    ORCH --> NA --> N --> NV --> PAP --> AE --> PIR
     PIR --> ORCH
-    ORCH --> C
-    C --> PIR
-    C --> S
-    S --> PIR
-    PIR --> PAP
-    PAP --> ENGINE
-    ENGINE --> RENDER
-    ENGINE --> STORE
+    ORCH --> CA --> C
+    C --> NV
+    C -. optional vector request .-> SA --> S
+    S --> NV
+    MEDIA --> STORE
+    AE --> STORE
+    PIR --> R
+    R --> UI
     STORE --> UI
 ```
 
-This is a conceptual flow. Tasks may execute in parallel where dependencies permit. The models do not need to execute in a fixed linear sequence for every request.
+The diagram is conceptual. In an implementation, NarrativeLM output, CanvasMind composition and SVGGen asset output may be validated and applied in separate task transactions. The key state boundary is that validated PAP operations pass through the Action Engine before updating PIR.
 
 ## 3. User interface layer
 
 Responsibilities:
-- Project dashboard.
-- Presentation creation constraints.
-- User explanation field.
-- MD/TXT upload.
-- Generation status and preview.
+- Project dashboard and project lifecycle actions.
+- Structured presentation constraints.
+- Natural-language explanation field.
+- Required `.md`/`.txt` knowledge-file upload.
+- Separate optional raster-image upload for presentation assets.
+- Generation status, preview and presentation navigation.
 - Manual text editing.
-- Prompt-based visual editing.
-- Revision history.
+- Designated image-slot replacement.
+- Prompt-based AI editing.
+- Undo/redo and revision history.
 
-## 4. Deterministic intelligence layer
+## 4. Input processing layer
 
 Components:
-- Input normaliser.
-- Markdown/TXT parser.
-- Classical NLP utilities.
-- Presentation brief builder.
-- Task decomposer.
-- Dependency manager.
-- Model router.
+- Input and file validator.
+- Markdown parser.
+- Plain-text parser.
+- Section/paragraph segmenter.
+- Lightweight classical NLP utilities.
+- Provenance index.
+- Bounded knowledge-context builder.
+- Raster image asset validator and registry.
+
+Knowledge-file ingestion and presentation-image uploads are separate workflows and must remain separate in the UI and data model.
+
+## 5. Deterministic intelligence layer
+
+Components:
+- Presentation brief normaliser.
+- Task decomposer and dependency manager.
+- Capability registry and model router.
 - Model-specific request adapters.
+- Output decoders and validators.
+- Mapping from validated model output to PAP operations.
 
-No dedicated neural planner is required initially. Routing and validation should be deterministic.
+No fourth neural planning model is required for the MVP. Deterministic code controls task decomposition, routing, dependencies, retry policy and state transitions.
 
-## 5. Neural model layer
+## 6. Specialised neural model layer
 
-- NarrativeLM: content and narrative.
-- CanvasMind: composition and visual scene specifications.
-- SVGGen: vector graphics.
+- **NarrativeLM:** source-grounded narrative and content.
+- **CanvasMind:** HTML/CSS-oriented visual composition and supported animation specifications.
+- **SVGGen:** structured vector assets.
 
-Each model has a separate tokenizer and dedicated input/output contract unless experiments demonstrate a clear reason to share components.
+Each model has its own request schema, output schema, tokenizer and adapter. A shared application IR does not make their neural inputs interchangeable.
 
-## 6. Application execution layer
+## 7. Application state and action execution layer
 
-- Presentation IR.
+Core components:
+- Presentation IR and schema versioning.
 - Presentation Action Protocol.
-- Schema registry.
+- Schema registry and reference validator.
+- Editability-policy checks.
 - Action Engine.
-- Reference and constraint validation.
-- Transaction and rollback.
+- Transaction/rollback mechanism.
 - Revision event generation.
 
-## 7. Rendering layer
+**State flow:** model-specific output → model adapter and output validation → mapping to PAP operations → Action Engine validation and application → updated PIR → renderer and persistence.
 
-HTML/CSS is the primary presentation output. SVG.js, PixiJS, Three.js, GSAP and MathJax are specialised rendering technologies, subject to implementation validation.
+The models do not directly write project files, mutate persistent PIR or run arbitrary code.
 
-## 8. Persistence layer
+## 8. Rendering layer
+
+MVP rendering baseline:
+- HTML/CSS for slide structure and layout.
+- SVG.js for constructing and manipulating supported vector content.
+- GSAP for supported animation behaviour.
+- MathJax for LaTeX typesetting.
+
+PixiJS is deferred. Three.js has been dropped from the current OffPoint direction. The current product does not require a native 3D engine. HTML/CSS and SVG may support visual treatments or pseudo-3D effects where feasible, but these must not become a hidden dependency on a 3D runtime.
+
+## 9. Persistence layer
 
 Stores:
-- Project metadata.
+- Project metadata and explicit constraints.
 - Canonical Presentation IR.
-- Uploaded source files.
-- Generated assets.
-- Model and generation metadata.
-- Revision snapshots.
-- Operation history.
-- Rendered HTML build outputs.
+- Original knowledge files and derived indexes.
+- User-uploaded media assets.
+- SVGGen structured vector assets.
+- Model/generation metadata needed for reproducibility.
+- Revision snapshots and operation history.
+- Rendered HTML output or reproducible build data.
 
-## 9. Architectural boundary
+The storage technology and deployment topology remain open.
 
-The shared Presentation IR is an application-level contract. It does not imply that all models receive the same input structure. Model adapters translate between the IR/application state and each model's specialised contract.
+## 10. Editing flow
+
+### Prompt-based edit
+
+1. Read current PIR and the selected target state.
+2. Decompose the request into a task type.
+3. Route to the relevant model adapter.
+4. Build that model's specific request.
+5. Validate model output and map the proposal to PAP operations.
+6. Apply only permitted operations through the Action Engine.
+7. Save a revision and re-render affected parts.
+
+### Direct image replacement
+
+1. Validate the uploaded raster image.
+2. Confirm the target is a replaceable image slot.
+3. Create/register the new asset version.
+4. Propose an asset-reference replacement operation.
+5. Validate slot policy and preserve layout/animation bindings.
+6. Commit the asset reference and revision atomically.
+
+## 11. Architectural invariants
+
+- PIR is the canonical application state.
+- Rendered HTML is derived output.
+- Models have independent neural contracts.
+- The orchestrator is deterministic.
+- PAP operations are validated before execution.
+- Direct image replacement is restricted to designated slots.
+- Animation targets stable component containers, not replaceable asset nodes.
+- Prompt-based editing remains supported in the MVP.
+- No PixiJS or native 3D runtime is required for MVP completion.
