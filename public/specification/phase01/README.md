@@ -1,7 +1,7 @@
 # OffPoint — Phase 01: Architecture and Specification
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Updated review baseline  
 **Project:** OffPoint — Specialised Neural Presentation Generation System
 
@@ -46,9 +46,10 @@ The models collaborate through deterministic orchestration and application-level
 
 - Dropped Three.js from the current architecture and deferred PixiJS; neither is a required MVP rendering dependency.
 - Simplified the rendering stack to HTML, Tailwind CSS (primary styling and design control), scoped CSS (where utility classes are insufficient), SVG.js, GSAP and MathJax.
-- Integrated Tailwind CSS utility-based composition and an application-level design-token system into CanvasMind, its model contract and the Presentation IR, backed by a controlled allowlist and build-time stylesheet coverage strategy.
+- Integrated Tailwind CSS utility-based composition and an application-owned design-token system into CanvasMind, its model contract and the Presentation IR, separating neural generation from deterministic validation/compilation tooling and compiled CSS rendering (without mandating a specific Tailwind v4 safelisting mechanism).
 - Kept SVGGen's structured vector IR independent of per-element Tailwind classes and preserved GSAP's stable-container animation rule across styling edits.
-- Recorded the initial training baseline (BF16 with FP32 master weights, 8-bit AdamW via `bitsandbytes`, 1024-token context across all models with RoPE/ALiBi preferred), gradual scaling of SVGGen and NarrativeLM toward ~300M only after empirical checks, and slide-wise NarrativeLM generation using deterministically/classically partitioned source chunks, a fixed max-length previous-slide excerpt, and a conditional 2048-token fallback.
+- Refined the training recommendations: FP32 model parameters and optimizer updates, BF16 autocast on compatible hardware (FP16 autocast + gradient scaling fallback), 8-bit AdamW (`bitsandbytes`) as an experimentally evaluated option, hardware-aware PyTorch SDPA attention (FlashAttention when supported; compatible fallback including NVIDIA T4), 1024-token initial context baseline (RoPE/ALiBi preferred without implying automatic extension), and gradual scaling of SVGGen and NarrativeLM toward ~300M only after empirical checks.
+- Upgraded NarrativeLM to a lightweight two-stage workflow (same specialised model): Stage A validated compact deck planning (reconciling `slide_count` with source material), followed by Stage B slide-wise generation with the required compact deck outline, assigned source chunk, fixed max-length previous-slide excerpt and conditional 2048-token fallback.
 - Retained prompt-based AI editing as an MVP capability.
 - Added user-uploaded raster images for designated replaceable image slots, separate from mandatory knowledge-file uploads.
 - Distinguished replaceable image slots, AI-managed structured visuals and protected layout/animation components.

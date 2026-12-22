@@ -1,7 +1,7 @@
 # 06 — Neural Model Specifications
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Responsibility baseline; detailed capabilities require evaluation  
 **Project:** OffPoint
 
@@ -35,7 +35,12 @@ Transform supplied knowledge and explicit presentation requirements into a coher
 
 ### Design considerations
 
-NarrativeLM generates **slide-wise** within an initial **1024-token context** budget rather than receiving every uploaded file in full. Each call receives a deterministically or classically partitioned source chunk for the target slide, explicit UI constraints, and a fixed max-length excerpt from the previous slide for local continuity (with an optional compact deck outline to prevent global drift or repetition). It must obey explicit UI constraints, preserve source fidelity and never silently turn a plausible explanation into a sourced fact. If evaluation later reveals repetition or unnecessary content caused by context limits, NarrativeLM's context may be extended to **2048 tokens**.
+NarrativeLM remains a single specialised model executed in a lightweight **two-stage workflow** within an initial **1024-token context** baseline:
+
+- **Stage A — Deck planning:** From a bounded overview of the supplied knowledge and explicit presentation constraints, NarrativeLM proposes a compact deck plan (presentation objective, central message, ordered slide sequence, titles, slide purposes, key concepts, source-section/chunk allocations, concept dependencies and progression constraints). The application validates the plan before use.
+- **Stage B — Slide-wise content generation:** NarrativeLM generates each slide individually using its target position/planned count, the required compact **deck outline** from the validated plan, the assigned source chunk/context, applicable constraints, a fixed max-length excerpt from the previous slide (for local continuity only) and relevant provenance.
+
+No fourth neural planner is introduced; the orchestrator controls sequencing, context budgeting, validation and state updates. NarrativeLM must obey explicit UI constraints, preserve source fidelity and never silently turn a plausible explanation into a sourced fact or invent content to fill slides. Extending NarrativeLM to **2048 tokens** remains a conditional fallback if evaluation shows repetition or unnecessary content caused by context limits.
 
 ## 2. CanvasMind
 
@@ -62,6 +67,8 @@ Translate structured slide content and visual constraints into a coherent visual
 
 - Authoritative factual research.
 - Rewriting the narrative unless explicitly tasked and routed to an appropriate content operation.
+- Generating or controlling Tailwind build configuration, compilation processes or stylesheet pipelines.
+- Creating or redefining the application's design-token schema or supported token vocabulary.
 - Generating arbitrary unvalidated CSS or unsupported Tailwind utility classes.
 - Generating arbitrary executable JavaScript.
 - Direct DOM access or browser automation.
@@ -106,7 +113,7 @@ SVGGen should produce structured vector IR, not rely exclusively on unrestricted
 
 ## 4. Model size and architecture
 
-Approximately **100–200M parameters** per model is the initial experimental baseline. The planned scaling path allows gradually increasing **SVGGen** and **NarrativeLM** up toward **~300M parameters** *only after* empirical evaluation shows model capacity is the bottleneck. Each model may use a different architecture family, vocabulary size or decoding strategy; the initial context baseline is **1024 tokens** across all three models (with a conditional **2048-token** extension path for NarrativeLM). Prefer RoPE (or ALiBi) over learned absolute positional embeddings so context extension later stays lightweight. Final choices must be based on task-specific evaluation and compute constraints.
+Approximately **100–200M parameters** per model is the initial experimental baseline. The planned scaling path allows gradually increasing **SVGGen** and **NarrativeLM** up toward **~300M parameters** *only after* empirical evaluation shows model capacity is the bottleneck. Each model may use a different architecture family, vocabulary size or decoding strategy; the initial context baseline is **1024 tokens** across all three models (with a conditional **2048-token** extension path for NarrativeLM if evaluation warrants it). Prefer RoPE (or ALiBi) over learned absolute positional embeddings as a design choice compatible with later context-extension experiments (note that RoPE/ALiBi does not imply automatic context extension without training and validation). Final choices must be based on task-specific evaluation and compute constraints.
 
 ## 5. Collaboration model
 

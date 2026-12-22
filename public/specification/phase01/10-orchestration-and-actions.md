@@ -1,7 +1,7 @@
 # 10 — Orchestration, Presentation Actions and Execution
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Proposed execution model  
 **Project:** OffPoint
 
@@ -61,12 +61,13 @@ Do not collapse these into one unconstrained model response. The orchestrator pl
 Use a deterministic capability registry mapping task types to specialised models and adapters. Routing must not depend on a model freely selecting itself or invoking arbitrary tools.
 
 Examples:
-- Slide-wise narrative content (from a partitioned per-slide source chunk and fixed max-length previous-slide excerpt) → NarrativeLM.
+- Stage A deck planning (bounded source overview + constraints → validated compact deck plan) and Stage B slide-wise content generation (target slide position, required compact deck outline, assigned source chunk, constraints, fixed max-length previous-slide excerpt, provenance) → NarrativeLM (same specialised model; no fourth neural planner).
 - Layout/composition/animation specification → CanvasMind.
+- Style validation, stylesheet-input preparation and Tailwind CSS compilation → deterministic style tooling (not a neural model).
 - Diagram/vector asset generation or modification → SVGGen.
 - Direct image-slot replacement → deterministic application operation, not a neural generation task.
 
-For initial deck generation, the orchestrator partitions the source `.md`/`.txt` file across/per slides deterministically or via classical NLP and executes NarrativeLM **slide-wise** within the initial **1024-token context** budget, passing a fixed max-length excerpt from the previous slide (and optionally a compact deck outline). NarrativeLM output is validated per slide before being mapped to PAP operations.
+For initial deck generation, the orchestrator executes NarrativeLM in two stages within the initial **1024-token context** budget: Stage A produces and validates a compact deck plan (reconciling requested `slide_count` with source sections deterministically without assuming chunk count equals slide count); Stage B then generates each slide individually, always including the compact **deck outline**, the allocated source chunk and a fixed max-length excerpt from the previous slide. NarrativeLM output is validated per slide before being mapped to PAP operations.
 
 ## 5. Presentation Action Protocol (PAP)
 
@@ -99,7 +100,7 @@ PAP is not a universal neural request format. Models produce their own output st
 7. Validate the resulting PIR and asset references.
 8. Commit atomically.
 9. Record a revision/history event.
-10. Trigger rendering of affected content.
+10. Run deterministic style tooling where styling changed (validate utility classes/tokens, prepare stylesheet inputs, compile the Tailwind CSS artifact and verify completeness) and trigger rendering of affected content without unnecessarily regenerating the entire presentation stylesheet.
 
 On failure, rollback the transaction and return a structured error. No partially applied state should be committed.
 
@@ -141,7 +142,7 @@ Prompt-based editing remains part of the MVP. Examples of targeted Tailwind-base
 - "Give this section rounded corners and a subtle shadow."
 - "Make this slide less visually crowded."
 
-CanvasMind inspects the relevant current composition and proposes targeted updates to the affected Tailwind classes, design tokens or layout properties. A targeted edit should not regenerate the complete presentation or entire slide when a local modification is sufficient.
+CanvasMind inspects the relevant current composition and proposes targeted updates to the affected Tailwind classes, design tokens or layout properties. Deterministic style tooling validates the proposal and recompiles affected styling output where necessary. A targeted edit should not regenerate the complete presentation, entire slide or entire stylesheet unnecessarily when a local modification is sufficient.
 
 ## 10. Error handling
 

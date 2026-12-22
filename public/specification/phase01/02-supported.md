@@ -1,7 +1,7 @@
 # 02 — Supported in the MVP
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** MVP baseline  
 **Project:** OffPoint
 
@@ -76,7 +76,7 @@ External web search, external retrieval and external source injection are not su
 ## 4. Presentation output and rendering
 
 - HTML is the initial presentation output format for slide structure.
-- Tailwind CSS is the primary styling and design-control system, driven by a controlled utility vocabulary and application-level design tokens.
+- Tailwind CSS is the primary styling and design-control system, driven by an application-owned utility vocabulary and design-token schema; deterministic tooling validates styling proposals and compiles the CSS artifact consumed by the renderer.
 - Scoped custom CSS is permitted where Tailwind utility classes are insufficient (such as complex visual effects or specialised renderer behaviour).
 - SVG.js supports SVG construction/manipulation for structured vector graphics.
 - GSAP supports the defined animation subset targeting stable containers.
@@ -145,7 +145,7 @@ Storage implementation remains open.
 |---|---|
 | Application UI | Existing web application stack; implementation details reviewed separately |
 | Slide structure | HTML |
-| Primary styling and design control | Tailwind CSS (controlled utility allowlist) |
+| Primary styling and design control | Tailwind CSS (application-owned utility vocabulary + deterministic compilation tooling) |
 | Custom styling (where needed) | Scoped CSS |
 | Design tokens and theming | Application-level design tokens mapped to Tailwind utilities and validated CSS custom properties |
 | Vector construction/manipulation | SVG.js |

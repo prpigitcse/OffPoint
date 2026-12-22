@@ -1,7 +1,7 @@
 # 14 — Datasets and Evaluation
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Proposed evaluation framework  
 **Project:** OffPoint
 
@@ -26,8 +26,9 @@ Measure:
 - Correctness relative to supplied source material.
 - Unsupported-claim rate.
 - Summary and paraphrase fidelity.
+- Stage A deck-plan quality (objective clarity, logical progression, concept dependency ordering, valid source allocations and `slide_count` alignment).
 - Slide-level relevance, cross-slide repetition/redundancy rate and content fit.
-- Sensitivity to per-slide source chunking and previous-slide excerpt length (diagnosing chunk overlap or missing deck outline before escalating NarrativeLM context from 1024 to 2048 tokens).
+- Sensitivity to per-slide source chunking, required deck outline and previous-slide excerpt length (diagnosing chunk overlap or deck-plan quality before considering extending NarrativeLM context from 1024 to 2048 tokens).
 - Mathematical source validity.
 - Speaker-note usefulness.
 - Schema compliance and provenance coverage.
@@ -38,7 +39,7 @@ Evaluate against human-authored and deterministic-template baselines where possi
 
 Measure:
 - Layout and component-schema validity.
-- Tailwind utility-class allowlist validity (and compiled stylesheet coverage with zero silently dropped classes).
+- Tailwind utility-class allowlist validity and deterministic stylesheet-compilation completeness (zero silently dropped classes in the compiled CSS artifact).
 - Design-token usage and unnecessary custom CSS rate.
 - Responsive breakpoint behaviour.
 - Overlap, clipping and overflow.
@@ -99,7 +100,8 @@ Compare against:
 - Rule-based content/layout generation.
 - Larger general-purpose models as evaluation references where permitted.
 - Ablations with and without classical NLP preprocessing.
-- Slide-wise NarrativeLM context ablations (previous-slide excerpt only vs excerpt + compact deck outline; 1024 vs conditional 2048 context).
+- Two-stage NarrativeLM context ablations (Stage B with previous-slide excerpt only vs required compact deck outline + excerpt; 1024 vs conditional 2048 context).
+- Attention backend and precision checks (PyTorch SDPA backend availability, FlashAttention vs fallback compatibility including T4, BF16 autocast vs FP16 autocast + GradScaler, and 8-bit AdamW vs standard FP32 AdamW).
 - Parameter-scaling comparisons on identical contracts and evaluation suites (100–200M baseline vs gradual scaling toward ~300M for NarrativeLM and SVGGen).
 - Shared versus specialised tokenizer experiments.
 - Model-only versus model-plus-validator pipelines.

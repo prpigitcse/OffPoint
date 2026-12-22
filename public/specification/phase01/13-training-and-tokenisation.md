@@ -1,7 +1,7 @@
 # 13 — Training and Tokenisation Strategy
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Research plan; experiments and details open  
 **Project:** OffPoint
 
@@ -16,7 +16,7 @@ Do not assume that all models need identical transformer architecture, vocabular
 - Natural-language tokenisation.
 - Markdown structure and mathematical notation.
 - Source-grounded summarisation and transformation.
-- Slide-wise narrative generation from per-slide partitioned source chunks and a fixed max-length previous-slide excerpt.
+- Two-stage narrative generation: Stage A compact deck planning, followed by Stage B slide-wise content generation with the required compact deck outline, assigned source chunk and fixed max-length previous-slide excerpt.
 - Speaker-note generation.
 - Structured output compliance.
 - Provenance-aware content generation.
@@ -26,8 +26,8 @@ Do not assume that all models need identical transformer architecture, vocabular
 
 - Component and layout vocabulary.
 - Spatial and dimensional representations.
-- Tailwind CSS utility-class selection from a controlled allowlist (flexbox, grid, spacing, sizing, positioning, typography, colours, borders, shadows, radius and responsive variants).
-- Design-token referencing and consistent styling across slides.
+- Tailwind CSS utility-class selection from an application-owned controlled vocabulary (flexbox, grid, spacing, sizing, positioning, typography, colours, borders, shadows, radius and responsive variants).
+- Design-token referencing and consistent styling across slides (without generating build configuration or redefining the application token schema).
 - Preferring approved Tailwind utilities and design tokens over custom CSS requests.
 - Design constraints and visual hierarchy.
 - Image-slot and component-role selection.
@@ -58,14 +58,25 @@ Evaluate:
 
 Separate tokenizers are the baseline hypothesis for experimentation, not a proven requirement. Compare separate and shared-tokenizer alternatives where the comparison is meaningful, while retaining separate model contracts regardless.
 
-## 6. Training precision, context and infrastructure
+## 6. Training precision, attention, context and infrastructure
 
-Initial training baseline across all three models:
-- **Mixed precision:** BF16 via `autocast` with **FP32 master weights** (avoid pure BF16 weights without master weights, as BF16's 7-bit mantissa can underflow small weight updates). Use native BF16 on Ampere-or-newer GPUs (for example, RTX 30/40 series, A10G, L4, A100); fall back to FP16 with gradient scaling on older GPUs such as T4 where native BF16 is unavailable.
-- **Optimizer:** **8-bit AdamW (`bitsandbytes`)** to cut optimizer-state memory (~2 bytes/param vs ~8 bytes/param for standard FP32 AdamW).
-- **Context length:** **1024 tokens** initial baseline across NarrativeLM, CanvasMind and SVGGen.
-- **Positional encoding & attention:** Prefer **RoPE** (or ALiBi) instead of learned absolute positional embeddings so context extension does not require retraining from scratch, paired with FlashAttention / PyTorch `SDPA`.
-- **Conditional context scaling:** NarrativeLM may be extended to **2048 tokens** later if evaluation shows repetition or unnecessary/redundant generation caused by context limits (after checking for chunk overlap or missing deck-outline context first).
+Initial training recommendations (subject to empirical testing and not mandatory on every hardware environment):
+- **Parameter storage & mixed precision:**
+  - Keep **model parameters and optimizer updates in FP32**.
+  - Use **BF16 autocast** for supported operations on compatible hardware (for example, Ampere-or-newer GPUs such as RTX 30/40 series, A10G, L4 or A100). A separate FP32 master-weight copy is not universally required when model parameters are already maintained in FP32.
+  - Because BF16 has reduced mantissa precision compared to FP32, small parameter updates computed directly in BF16 can be rounded away; this is a mantissa-precision rounding limitation rather than an FP32-like exponent underflow issue.
+  - Use **FP16 autocast with gradient scaling** when suitable BF16 support is unavailable (for example, older GPUs such as NVIDIA T4).
+  - Validate numerical stability, convergence and final model quality empirically for each model.
+- **Optimizer option:** **8-bit AdamW (`bitsandbytes`)** is an experimentally evaluated optimizer option for reducing optimizer-state memory, not an unconditional requirement. Compare against standard FP32 AdamW where memory permits.
+- **Attention backend selection (hardware-aware):**
+  - Use **PyTorch SDPA** as the initial attention interface and portable baseline behind a configurable abstraction so the same architecture can be evaluated across different GPUs.
+  - Detect the available GPU and compute capability at runtime and select compatible backends.
+  - Enable FlashAttention only when supported by both the hardware and software environment; fall back to compatible PyTorch SDPA implementations when unavailable.
+  - Support older GPU environments, including **NVIDIA T4**, through compatible backends rather than hardcoding a single attention kernel.
+  - Measure actual backend availability, memory use, throughput and numerical behaviour on target environments.
+- **Context length:** **1024 tokens** initial experimental baseline across NarrativeLM, CanvasMind and SVGGen.
+- **Positional encoding:** Prefer **RoPE** (or ALiBi) instead of learned absolute positional embeddings as a forward-compatible choice, while noting this does **not** imply automatic context extension without dedicated training and validation.
+- **Conditional context scaling:** Extending **NarrativeLM** to **2048 tokens** remains conditional on evaluation showing repetition or unnecessary/redundant generation caused by context limits (after ruling out chunk overlap or deck-plan quality issues).
 
 Supporting training techniques:
 - Gradient clipping.

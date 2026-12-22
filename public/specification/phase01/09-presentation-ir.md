@@ -1,7 +1,7 @@
 # 09 — Presentation Intermediate Representation (PIR)
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Critical proposed application specification; requires implementation review  
 **Project:** OffPoint
 
@@ -92,7 +92,7 @@ Each content type should have its own validated properties. Composition should r
 
 Content, composition and styling remain logically separated in PIR:
 
-- **Theme configuration (`theme`):** Holds the active theme reference, validated CSS custom properties (including the user's optional primary and secondary colour selections) and structured design-token settings covering background/surface colours, text emphasis levels, typography scale, spacing scale, border radius, shadows, layout dimensions and responsive breakpoints.
+- **Theme configuration (`theme`):** Owned by the application's design-token schema. Holds the active theme reference, validated CSS custom properties (including the user's optional primary and secondary colour selections) and structured design-token settings covering background/surface colours, text emphasis levels, typography scale, spacing scale, border radius, shadows, layout dimensions and responsive breakpoints. CanvasMind selects and references available tokens but does not redefine the schema.
 - **Component-level style configuration:** Components may store:
   - `tailwind_classes`: allowlisted Tailwind utility classes for layout, spacing, typography, colours, borders, shadows, radius and alignment.
   - `token_refs`: references to application-level design tokens mapped deterministically to supported utilities or CSS custom properties.
@@ -124,6 +124,7 @@ Key boundaries:
 - Tailwind class references must not replace SVGGen's structured vector IR (geometry, paths, connectors, fills and strokes stay in the vector asset).
 - Avoid storing redundant style values in multiple places (for example, duplicating the same colour as both a hardcoded hex value and a theme token reference).
 - Manual text-style edits and optional colour selections should update the relevant structured style/token fields cleanly through the Action Engine.
+- Compiled CSS artifacts are build outputs produced by deterministic style tooling from PIR's validated style references — they are not authored by CanvasMind or treated as canonical state.
 
 ## 5. Component roles and editability
 

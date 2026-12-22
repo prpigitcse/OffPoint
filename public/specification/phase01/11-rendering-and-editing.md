@@ -1,7 +1,7 @@
 # 11 — Rendering and Editing
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** MVP rendering and editing baseline  
 **Project:** OffPoint
 
@@ -14,9 +14,9 @@ HTML is the only planned presentation output format for the initial release. Ren
 | Responsibility | Technology / representation |
 |---|---|
 | Presentation structure | HTML |
-| Primary styling and design control | Tailwind CSS (controlled utility allowlist) |
+| Primary styling and design control | Tailwind CSS (application-owned vocabulary + deterministic compilation tooling) |
 | Custom styling (where needed) | Scoped CSS |
-| Design tokens and theming | Application-level design tokens and validated CSS custom properties |
+| Design tokens and theming | Application-owned design-token schema and validated CSS custom properties |
 | Application/editor UI | Existing web application stack |
 | Vector construction and manipulation | SVG.js |
 | Animation | GSAP |
@@ -29,8 +29,8 @@ Tailwind CSS complements SVG.js, GSAP, MathJax and necessary custom CSS rather t
 ## 3. Rendering responsibilities
 
 - Convert validated slide and content IR into semantic HTML.
-- Apply allowlisted Tailwind CSS utility classes from the compiled stylesheet.
-- Resolve application-level design tokens and validated CSS custom properties (including user-selected optional primary and secondary theme colours).
+- Consume the **compiled, validated CSS artifact** produced by deterministic style tooling — do not rely on arbitrary runtime-generated class names absent from the compiled stylesheet.
+- Resolve application-owned design tokens and validated CSS custom properties (including user-selected optional primary and secondary theme colours).
 - Apply scoped custom CSS only where utility classes are insufficient.
 - Render mathematical expressions from stored LaTeX source through MathJax.
 - Resolve and render structured vector assets through SVG.js (keeping vector geometry, paths, connectors, fills and strokes inside SVGGen's structured vector IR, while Tailwind may style surrounding SVG containers and shared presentation chrome).
@@ -39,7 +39,21 @@ Tailwind CSS complements SVG.js, GSAP, MathJax and necessary custom CSS rather t
 - Handle slide navigation and presentation playback.
 - Keep renderer behaviour bounded by the capabilities represented in PIR.
 
-### 3.1 Custom CSS boundaries
+### 3.1 Deterministic style tooling pipeline
+
+Neural generation (CanvasMind) and stylesheet compilation are separate responsibilities. Deterministic application tooling:
+
+1. Receives CanvasMind's validated composition proposal.
+2. Validates utility classes against the application's supported vocabulary.
+3. Validates design-token references and theme values.
+4. Resolves utility classes and structured style properties.
+5. Prepares the required stylesheet inputs (using a generated class manifest, generated source files, controlled build input or another deterministic method — no specific Tailwind v4 safelisting mechanism is mandated at this stage).
+6. Invokes the configured Tailwind compilation process.
+7. Validates the resulting CSS artifact and its completeness.
+8. Associates the compiled stylesheet with the relevant presentation build.
+9. Reports unsupported or invalid styling instructions clearly.
+
+### 3.2 Custom CSS boundaries
 
 Do not attempt to eliminate CSS entirely. Custom CSS remains acceptable for:
 - Complex visual effects.
@@ -122,7 +136,7 @@ It is used for supported changes to:
 - Component appearance and relationships within allowed constraints.
 - Text/narrative content when routed to the appropriate model.
 
-The system should inspect existing PIR and propose targeted operations against the affected classes, design tokens or layout properties. It must not regenerate the entire slide or presentation when a local modification is sufficient. Changes are validated and applied through PAP and the Action Engine.
+The system should inspect existing PIR and propose targeted operations against the affected classes, design tokens or layout properties. Deterministic style tooling validates and recompiles the affected styling output where necessary. It must not regenerate the entire slide, presentation or stylesheet unnecessarily when a local modification is sufficient. Changes are validated and applied through PAP and the Action Engine.
 
 Manual text editing and user-replaceable image slots continue working independently of Tailwind styling. Prompt-based AI editing does not mean arbitrary access to all components. Component role, editability policy and renderer capabilities remain authoritative.
 
@@ -142,7 +156,7 @@ The MVP does not include:
 
 - Do not evaluate arbitrary model-generated JavaScript or inject arbitrary unvalidated CSS.
 - Sanitise generated markup and enforce Tailwind utility-class, custom CSS reference and animation allowlists.
-- Ensure all allowlisted Tailwind utility classes exist in the compiled stylesheet at build time; do not rely on unvalidated runtime class generation.
+- Ensure all validated utility classes exist in the compiled CSS artifact produced by deterministic style tooling; do not rely on arbitrary runtime-generated class names absent from the compiled stylesheet.
 - Validate CSS custom property names and values (including user-selected theme colours).
 - Validate SVGGen vector IR before SVG.js rendering.
 - Validate image assets before storage and display.

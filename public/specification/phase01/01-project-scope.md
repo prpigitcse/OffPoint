@@ -1,7 +1,7 @@
 # 01 — Project Scope
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Updated review baseline  
 **Project:** OffPoint
 
@@ -34,7 +34,7 @@ Interprets the bounded knowledge context and explicit presentation requirements.
 
 ### CanvasMind — visual composition
 
-Transforms structured slide content and design constraints into component layouts, visual hierarchy, dimensions, responsive behaviour and supported animation specifications. It uses **Tailwind CSS** utility classes and a controlled design-token system as its primary styling mechanism, preferring approved utilities and tokens over custom CSS. It can request vector assets from SVGGen. It does not introduce arbitrary unvalidated CSS, unsupported utility classes or unrestricted executable application code.
+Transforms structured slide content and design constraints into component layouts, visual hierarchy, dimensions, responsive behaviour and supported animation specifications. It uses **Tailwind CSS** utility classes and application-owned design tokens as its primary styling mechanism, preferring approved utilities and tokens over custom CSS. It does not control the Tailwind build configuration or compilation pipeline, redefine the design-token schema, or introduce arbitrary unvalidated CSS, unsupported utility classes or unrestricted executable application code.
 
 ### SVGGen — structured vector graphics
 
@@ -107,8 +107,8 @@ The MVP does not become a full drag-and-drop design suite. Richer component-edit
    └── Validate and register optional image assets
 
 3. Generate narrative
-   ├── Orchestrator builds NarrativeLM-specific request
-   ├── NarrativeLM proposes slide structure and content
+   ├── Stage A: NarrativeLM proposes compact deck plan (validated before Stage B)
+   ├── Stage B: NarrativeLM generates each slide with deck outline, source chunk and prev-slide excerpt
    ├── Adapter validates output
    └── Approved output is mapped to PAP operations
 
@@ -129,7 +129,8 @@ The MVP does not become a full drag-and-drop design suite. Richer component-edit
    └── Update Presentation IR and asset references
 
 7. Render and preview
-   ├── Render HTML structure with Tailwind CSS utilities and design tokens
+   ├── Deterministic style tooling validates utility classes/tokens and compiles stylesheet artifact
+   ├── Render HTML structure with compiled, validated CSS artifact and design tokens
    ├── Apply scoped custom CSS only where utility classes are insufficient
    ├── Render vector assets with SVG.js
    ├── Typeset LaTeX with MathJax

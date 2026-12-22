@@ -1,7 +1,7 @@
 # 05 — System Architecture
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Proposed MVP architecture  
 **Project:** OffPoint
 
@@ -38,7 +38,8 @@ flowchart TD
     C[CanvasMind]
     SA[SVGGen adapter]
     S[SVGGen]
-    R[HTML + Tailwind CSS + CSS + SVG.js + GSAP + MathJax]
+    ST[Deterministic style tooling: validate + compile CSS artifact]
+    R[HTML + compiled Tailwind CSS/CSS + SVG.js + GSAP + MathJax]
     STORE[(Project, source, assets and revision storage)]
 
     UI --> INPUT
@@ -54,6 +55,7 @@ flowchart TD
     S --> NV
     MEDIA --> STORE
     AE --> STORE
+    PIR --> ST --> R
     PIR --> R
     R --> UI
     STORE --> UI
@@ -97,14 +99,15 @@ Components:
 - Capability registry and model router.
 - Model-specific request adapters.
 - Output decoders and validators (including Tailwind utility-class allowlist and design-token validation).
-- Deterministic mapping from structured design tokens to supported utilities and CSS custom properties.
+- Deterministic mapping from application-owned design tokens to supported utilities and CSS custom properties.
+- Deterministic style tooling that validates utility classes and design-token references, prepares stylesheet inputs, invokes Tailwind compilation, verifies CSS artifact completeness and attaches the compiled stylesheet to the presentation build (without mandating a single Tailwind v4-specific safelisting mechanism).
 - Mapping from validated model output to PAP operations.
 
 No fourth neural planning model or separate neural design-token model is required for the MVP. Deterministic code controls task decomposition, routing, dependencies, token mapping, retry policy and state transitions.
 
 ## 6. Specialised neural model layer
 
-- **NarrativeLM:** source-grounded narrative and content.
+- **NarrativeLM:** source-grounded narrative and content (two-stage workflow: validated compact deck plan, then slide-wise generation).
 - **CanvasMind:** Tailwind CSS-based visual composition using approved utility classes, shared design tokens and supported animation specifications.
 - **SVGGen:** structured vector assets.
 
@@ -129,13 +132,14 @@ The models do not directly write project files, mutate persistent PIR or run arb
 
 MVP rendering baseline:
 - HTML for presentation structure.
-- Tailwind CSS for primary styling and design control, backed by an approved utility allowlist and application-level design tokens.
+- Tailwind CSS for primary styling and design control, with neural generation (CanvasMind) separated from deterministic style validation/compilation tooling and the renderer.
+- Compiled, validated CSS artifact produced deterministically from approved stylesheet inputs (generated class manifest, generated source files, controlled build input or another deterministic method — no single Tailwind v4-specific safelisting mechanism is mandated).
 - CSS for custom styling where utility classes are insufficient (scoped and validated).
 - SVG.js for constructing and manipulating supported vector content from SVGGen's structured vector IR.
 - GSAP for supported animation behaviour targeting stable containers.
 - MathJax for LaTeX typesetting.
 
-Tailwind CSS complements rather than replaces SVG.js, GSAP, MathJax or necessary custom CSS. It does not replace SVGGen's structured vector representation.
+The application owns the design-token schema and supported vocabulary. Tailwind CSS complements rather than replaces SVG.js, GSAP, MathJax or necessary custom CSS. It does not replace SVGGen's structured vector representation.
 
 PixiJS is deferred. Three.js has been dropped from the current OffPoint direction. The current product does not require a native 3D engine. HTML, Tailwind CSS, scoped CSS and SVG may support visual treatments or pseudo-3D effects where feasible, but these must not become a hidden dependency on a 3D runtime.
 
@@ -179,7 +183,8 @@ The storage technology and deployment topology remain open.
 - PIR is the canonical application state.
 - Rendered HTML is derived output.
 - Models have independent neural contracts.
-- CanvasMind uses validated Tailwind utility classes and controlled design tokens rather than arbitrary unvalidated CSS or utility classes.
+- CanvasMind uses validated Tailwind utility classes and application-owned design tokens rather than controlling build configuration or emitting arbitrary unvalidated CSS or utility classes.
+- Deterministic style tooling validates and compiles stylesheet artifacts; the renderer consumes only compiled, validated CSS.
 - The orchestrator is deterministic.
 - PAP operations are validated before execution.
 - Direct image replacement is restricted to designated slots.

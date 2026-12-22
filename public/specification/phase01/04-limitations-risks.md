@@ -1,7 +1,7 @@
 # 04 — Limitations and Risks
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Risk register baseline  
 **Project:** OffPoint
 
@@ -42,11 +42,16 @@ The user-supplied-only boundary does not guarantee that supplied facts are true.
 
 Uploaded files and explanation text are untrusted input. They must not override application instructions, policies, model constraints or tool permissions. Treat embedded instructions as content unless the user explicitly expresses them through the UI's intended instruction channel. Never execute uploaded text as code.
 
-## 5. Context length, slide-wise chunking and retrieval quality
+## 5. Context length, deck planning and source partitioning
 
-An initial **1024-token context** across all three models keeps training fast and memory-efficient, but leaves limited room for verbose JSON or full uploaded documents. Long or numerous files can exceed the window, uneven chunking can starve or truncate individual slides, and a short previous-slide excerpt alone may miss global deck arc (causing repetition across distant slides).
+An initial **1024-token context** across all three models keeps training fast and memory-efficient, but leaves limited room for verbose JSON or full uploaded documents. Long or numerous files can exceed the window, uneven chunking can starve or truncate individual slides, and a short previous-slide excerpt alone cannot guarantee presentation-wide coherence or prevent repetition across distant slides.
 
-**Mitigations:** parse into sections, preserve provenance, partition source files deterministically or via classical NLP across/per slides, generate NarrativeLM **slide-wise** with a fixed max-length previous-slide excerpt, apply merge-small / split-large chunk budgeting, consider a compact deck outline, and measure repetition and retrieval recall. If evaluation shows repetition or unnecessary content caused by context limits (rather than chunk overlap or missing outline context), extend **NarrativeLM** to **2048 tokens** (made lightweight by using RoPE/ALiBi). Add embeddings only when the simpler baseline proves inadequate.
+**Mitigations:**
+- Use a lightweight **two-stage NarrativeLM workflow** (same specialised model): Stage A produces a compact, validated **deck plan** before Stage B generates each slide individually.
+- Include the compact **deck outline** in every Stage B slide-generation request alongside the assigned source chunk and a fixed max-length previous-slide excerpt.
+- Partition source files deterministically or via classical NLP without assuming source-section count equals `slide_count`; apply merge-small / split-large rules, preserve provenance, avoid unnecessary chunk overlap and handle insufficient or excessive source material explicitly without silently omitting important content or inventing unsupported facts.
+- Measure cross-slide repetition, narrative progression and retrieval recall. If evaluation shows repetition or unnecessary content caused by context limits (rather than chunk overlap or a weak deck plan), extending **NarrativeLM** to **2048 tokens** remains a conditional option. (Using RoPE or ALiBi does not imply automatic context extension; any jump to 2048 requires validation and continued training.)
+- Add embeddings only when the simpler baseline proves inadequate.
 
 ## 6. Mathematical reliability
 
@@ -72,14 +77,14 @@ The MVP requires a minimal editability classification. A richer configurable per
 
 Models must not generate arbitrary JavaScript or unvalidated CSS that the application blindly executes or injects. Prefer typed IR, allowlisted Tailwind utility classes, validated CSS custom properties, constrained animation properties and validated SVG operations. Sanitise markup and validate assets before rendering.
 
-## 9. Tailwind build-time class discovery and runtime styling
+## 9. Tailwind build-time compilation and runtime styling
 
-Tailwind CSS normally generates rules only for class names discoverable during its build process. Arbitrary class names emitted by CanvasMind at runtime may not exist in the compiled stylesheet and can silently fail to style slides.
+Tailwind CSS normally generates rules only for class names discoverable during its build process. Runtime-generated class names emitted by CanvasMind may not exist in the compiled stylesheet and can silently fail to style slides.
 
 **Mitigations:**
-- Maintain a controlled vocabulary (allowlist) of supported Tailwind utility classes.
-- Ensure all allowlisted utility classes are present in the compiled stylesheet (for example, via explicit build-time safelisting or generated source files).
-- Validate every model-generated class name against the allowlist before applying PAP operations.
+- Keep neural generation (CanvasMind), deterministic validation/compilation tooling, and rendering cleanly separated.
+- Maintain a controlled vocabulary (allowlist) of supported Tailwind utility classes owned by the application.
+- Have deterministic tooling validate class names and design-token references, prepare stylesheet inputs (using a generated manifest, generated source files, controlled build input or another deterministic method — without tying the architecture to one Tailwind v4-specific safelisting mechanism), invoke compilation and verify the resulting CSS artifact before the renderer consumes it.
 - Do not dynamically construct arbitrary Tailwind class strings from unconstrained model values.
 - Map structured design tokens (including user-selected theme colours) deterministically to supported utilities or validated CSS custom properties.
 
@@ -87,9 +92,15 @@ Tailwind CSS normally generates rules only for class names discoverable during i
 
 SVG can contain active or externally referenced content. User-uploaded SVG is not part of the initial media upload baseline. SVGGen output must use a restricted structured representation and a controlled renderer. Avoid accepting arbitrary SVG markup as trusted input.
 
-## 11. Performance and hardware
+## 11. Performance, precision and hardware compatibility
 
-The development laptop has limited memory and no discrete GPU. Training may require cloud GPU resources. Local inference, browser rendering and animation performance must be measured on target devices rather than assumed.
+The development laptop has limited memory and no discrete GPU. Training may require cloud GPU resources, and not every GPU supports the same precision modes or FlashAttention implementation (for example, older GPUs such as NVIDIA T4 lack native BF16 tensor cores and certain FlashAttention kernels).
+
+**Mitigations:**
+- Treat BF16 autocasting (with FP32 model parameters and optimizer updates) as an initial recommendation subject to empirical checks, falling back to FP16 autocast with gradient scaling when suitable BF16 support is unavailable.
+- Treat 8-bit AdamW (`bitsandbytes`) as an experimentally evaluated optimizer option rather than an unconditional requirement.
+- Use **PyTorch SDPA** as the portable attention interface; detect GPU compute capability, enable FlashAttention only when supported and fall back to compatible SDPA backends on older GPUs such as T4.
+- Measure actual backend availability, memory use, throughput, numerical stability and local inference/rendering performance on target hardware rather than assuming them.
 
 ## 12. Dataset provenance and licensing
 

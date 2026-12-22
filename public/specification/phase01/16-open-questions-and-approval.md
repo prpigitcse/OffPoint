@@ -1,7 +1,7 @@
 # 16 — Open Questions and Phase 01 Approval
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Review checklist  
 **Project:** OffPoint
 
@@ -47,6 +47,7 @@ This document separates established decisions from unresolved implementation que
 - [x] PIR is the canonical application-level representation, not a shared neural input schema.
 - [x] Content and composition should be separated and linked by stable IDs.
 - [x] Styling separates allowlisted Tailwind utility classes, design-token references, theme config and optional scoped custom CSS references without replacing semantic properties or SVGGen vector IR.
+- [x] The application owns the design-token schema and supported vocabulary; CanvasMind selects and references available tokens without redefining the schema.
 - [x] Replaceable image slots are distinct from AI-managed structured visuals and protected components.
 - [x] Direct image replacement is limited to explicitly designated image slots.
 - [x] Replacing an image preserves the stable component/container and its layout/animation references.
@@ -73,14 +74,15 @@ This document separates established decisions from unresolved implementation que
 
 - [x] HTML is the initial output format.
 - [x] MVP rendering baseline is HTML, Tailwind CSS (primary styling and design control), scoped CSS (where needed), SVG.js, GSAP and MathJax.
-- [x] CanvasMind uses a controlled Tailwind utility-class allowlist and design tokens rather than arbitrary unvalidated classes or CSS.
+- [x] CanvasMind uses an application-owned Tailwind utility vocabulary and design tokens rather than controlling build configuration or emitting arbitrary unvalidated classes or CSS.
+- [x] Deterministic style tooling handles validation, stylesheet-input preparation and Tailwind compilation; the HTML renderer consumes only the compiled, validated CSS artifact.
 - [x] SVGGen keeps structured vector IR control and is not forced to emit Tailwind classes for every vector element.
 - [x] Three.js has been dropped from the current OffPoint direction.
 - [x] PixiJS is deferred from the MVP.
 - [x] Manual text editing is included.
 - [x] Prompt-based AI editing remains in the MVP.
 - [x] Direct image replacement is included for designated slots.
-- [ ] Finalise the approved Tailwind CSS utility allowlist, responsive breakpoints and build-time safelist/compiled-stylesheet strategy.
+- [ ] Finalise the approved Tailwind CSS utility allowlist, responsive breakpoints and deterministic stylesheet-input / compilation method (manifest, generated source files or controlled build input).
 - [ ] Define contrast/validation rules for user-selected primary and secondary theme colours (CSS custom properties).
 - [ ] Define scoping and review boundaries for optional custom CSS references.
 - [ ] Finalise supported GSAP animation primitives.
@@ -100,10 +102,12 @@ This document separates established decisions from unresolved implementation que
 
 - [x] Model-specific datasets and task-specific evaluation are required.
 - [x] The 100–200M parameter range is the initial starting baseline, with gradual empirical scaling planned toward ~300M for SVGGen and NarrativeLM only after evaluation confirms capacity is the bottleneck.
-- [x] Initial training baseline uses BF16 (FP32 master weights + autocast on Ampere+ GPUs; FP16 fallback on older GPUs), 8-bit AdamW (`bitsandbytes`) and a 1024-token context across all models.
-- [x] NarrativeLM generates slide-wise using deterministically/classically partitioned per-slide source chunks and a fixed max-length previous-slide excerpt, with a conditional fallback to 2048-token context if repetition or unnecessary content is caused by context limits.
-- [ ] Confirm fixed max-length token budget for the previous-slide excerpt, chunk merge/split rules and whether a compact deck outline is always included.
-- [ ] Confirm RoPE (or ALiBi) configuration and continued-training strategy if NarrativeLM scales to 2048 tokens.
+- [x] Initial training recommendations keep model parameters and optimizer updates in FP32, use BF16 autocast on compatible hardware (FP16 autocast with gradient scaling when unavailable), treat 8-bit AdamW (`bitsandbytes`) as an experimentally evaluated option, use PyTorch SDPA as the portable hardware-aware attention interface (FlashAttention only when supported; compatible fallback including NVIDIA T4), and start at a 1024-token context across all models.
+- [x] NarrativeLM uses a lightweight two-stage workflow (same specialised model): Stage A validated compact deck planning, followed by Stage B slide-wise generation including the required compact deck outline, assigned source chunk and fixed max-length previous-slide excerpt, with a conditional fallback to 2048-token context if evaluation shows repetition or unnecessary content caused by context limits.
+- [ ] Confirm fixed max-length token budget for the previous-slide excerpt, compact deck-plan token budget, chunk merge/split rules and `slide_count` reconciliation policy.
+- [ ] Validate numerical stability, convergence and final quality for BF16 autocast vs FP16 autocast + GradScaler, and 8-bit AdamW vs standard FP32 AdamW.
+- [ ] Measure PyTorch SDPA backend availability, FlashAttention support, memory use and throughput across target GPUs (including older GPUs such as NVIDIA T4).
+- [ ] Confirm RoPE (or ALiBi) configuration and continued-training strategy if NarrativeLM scales to 2048 tokens (RoPE/ALiBi does not imply automatic context extension).
 - [ ] Define initial datasets and licensing policy for each model.
 - [ ] Define tokenizer benchmarks.
 - [ ] Define Tailwind allowlist validity, compiled-CSS coverage and targeted edit-locality benchmarks for CanvasMind.

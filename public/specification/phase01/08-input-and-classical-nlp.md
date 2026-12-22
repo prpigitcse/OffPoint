@@ -1,7 +1,7 @@
 # 08 — User Input, Document Parsing and Classical NLP
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Proposed MVP implementation design  
 **Project:** OffPoint
 
@@ -88,19 +88,26 @@ Illustrative record:
 
 Candidate provenance fields include source document ID, original filename, heading path, line range, content type, chunk ID and stable original-text reference.
 
-## 6. Context preparation and per-slide partitioning
+## 6. Context preparation, source partitioning and slide-count reconciliation
 
-Do not send every uploaded file in full to NarrativeLM. Under the initial **1024-token context** baseline, NarrativeLM generates **slide-wise**, so the supplied `.md`/`.txt` source is divided **deterministically or through classical NLP** across/per slides.
+Do not send every uploaded file in full to NarrativeLM. Under the initial **1024-token context** baseline, NarrativeLM uses a lightweight **two-stage workflow** (Stage A deck planning, then Stage B slide-wise generation).
 
-Initial approach:
-1. Parse and segment the files into ordered sections/chunks with provenance.
-2. Build a structural document/section index.
-3. Partition source chunks across slides deterministically or via classical NLP (merging tiny sections and splitting oversized chunks to stay within a per-slide token budget).
-4. Construct a bounded per-slide knowledge payload alongside a **fixed max-length excerpt** from the previous slide for local continuity (and an optional compact deck outline to prevent global drift or repetition).
-5. Keep source references attached to each slide's assigned chunk.
-6. Report when the available supplied context appears insufficient, and explicitly define how requested `slide_count` reconciles with chunk count.
+The number of source sections or chunks does **not** determine the number of slides. The requested `slide_count` and presentation constraints guide Stage A deck planning, and source material is allocated to planned slides based on relevance and narrative structure.
 
-Begin with structural and keyword-based partitioning. Add embeddings and vector retrieval only if evaluation demonstrates that the simpler approach is inadequate. If evaluation later shows repetition or unnecessary content due to context limits, NarrativeLM's context may be extended to **2048 tokens**.
+Initial deterministic / classical-NLP pipeline:
+1. Parse and segment uploaded `.md`/`.txt` files into ordered sections/chunks with provenance.
+2. Build a structural document/section index and bounded overview for Stage A deck planning.
+3. Reconcile source sections against the validated deck plan using deterministic rules that:
+   - Merge very small source sections when appropriate.
+   - Split oversized sections to stay within per-slide token budgets.
+   - Preserve source provenance on every resulting chunk.
+   - Avoid unnecessary overlap between assigned chunks.
+   - Handle insufficient source material transparently (report gaps rather than inventing unsupported facts to fill slides).
+   - Handle excessive source material that cannot reasonably fit (prioritise by relevance/structure and report omitted/deferred sections rather than silently dropping important material).
+   - Handle requested slide counts that do not align naturally with source-section boundaries.
+4. For each Stage B slide-generation call, supply the target slide position/planned count, the required compact **deck outline**, the assigned source chunk/bounded context, applicable constraints, a **fixed max-length excerpt** from the previous slide (for local continuity only) and provenance.
+
+Begin with structural and keyword-based partitioning. Add embeddings and vector retrieval only if evaluation demonstrates that the simpler approach is inadequate. If evaluation later shows repetition or unnecessary content caused by context limits, extending NarrativeLM's context to **2048 tokens** remains a conditional option.
 
 ## 7. Trust boundary and prompt injection
 
@@ -127,8 +134,8 @@ The following require measurement and product review:
 - Maximum image-file size and dimensions.
 - Supported encodings.
 - Total context budget per model (1024 tokens initial baseline; conditional 2048 fallback for NarrativeLM).
-- Fixed max-length limit for the previous-slide continuity excerpt.
-- Chunk merge/split thresholds and `slide_count`-to-chunk reconciliation policy.
+- Fixed max-length limit for the previous-slide continuity excerpt and compact deck-outline budget.
+- Deterministic chunk merge/split thresholds, excessive/insufficient source-material handling and `slide_count` reconciliation policy.
 - Retrieval thresholds and section-selection policy.
 - Duplicate detection behaviour.
 - Asset retention and deletion policy.

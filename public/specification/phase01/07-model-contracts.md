@@ -1,7 +1,7 @@
 # 07 — Model-Specific Contracts
 
 **Specification release:** 0.1.1  
-**Updated:** 21 December 2026  
+**Updated:** 22 December 2026  
 **Status:** Contract principles agreed; examples illustrative  
 **Project:** OffPoint
 
@@ -22,18 +22,97 @@ Application-level orchestration may share task metadata and references, but this
 
 ## 2. NarrativeLM contract
 
-NarrativeLM operates **slide-wise** within an initial **1024-token context** baseline (conditionally extendable to **2048 tokens** if evaluation reveals context-driven repetition or unnecessary content). Rather than passing the entire uploaded file, the deterministic orchestrator partitions the source `.md`/`.txt` document across/per slides and passes a **fixed max-length excerpt** from the previous slide for continuity, plus explicit presentation constraints and source provenance.
+NarrativeLM uses a lightweight **two-stage workflow** (same specialised model — no fourth neural planner) within an initial **1024-token context** baseline (conditionally extendable to **2048 tokens** if evaluation shows context-driven repetition or unnecessary content).
 
-Illustrative per-slide input:
+### 2.1 Stage A — Deck planning
+
+Before generating individual slides, NarrativeLM receives a bounded overview of the supplied knowledge and explicit presentation constraints, and proposes a compact **deck plan** that the application validates before use.
+
+Illustrative Stage A input:
 
 ```json
 {
+  "stage": "deck_plan",
+  "topic": "Backpropagation",
+  "audience_level": "intermediate",
+  "source_overview": [
+    {
+      "source_ref": "doc-01:section-01",
+      "heading": "Motivation and training objective",
+      "summary": "Why gradient-based updates are needed for layered networks."
+    },
+    {
+      "source_ref": "doc-01:section-04",
+      "heading": "Chain rule and backpropagation",
+      "summary": "Computing parameter gradients layer by layer."
+    }
+  ],
+  "presentation_requirements": {
+    "requested_slide_count": 12,
+    "content_depth": "detailed",
+    "include_equations": true,
+    "include_speaker_notes": true,
+    "source_fidelity": "strict"
+  }
+}
+```
+
+Illustrative Stage A output (compact deck plan):
+
+```json
+{
+  "objective": "Explain how backpropagation computes gradients efficiently.",
+  "central_message": "Backpropagation applies the chain rule backward through the computational graph.",
+  "progression_constraints": [
+    "Introduce the forward pass before gradient flow.",
+    "Avoid repeating chain-rule definitions introduced on earlier slides."
+  ],
+  "slides": [
+    {
+      "slide_index": 1,
+      "slide_id": "slide-01",
+      "title": "Motivation",
+      "purpose": "Frame the training problem.",
+      "key_concepts": ["loss function", "parameter updates"],
+      "source_refs": ["doc-01:section-01"],
+      "depends_on_concepts": []
+    },
+    {
+      "slide_index": 4,
+      "slide_id": "slide-04",
+      "title": "Understanding Backpropagation",
+      "purpose": "Connect forward activations to backward gradient propagation.",
+      "key_concepts": ["chain rule", "local gradient"],
+      "source_refs": ["doc-01:section-04"],
+      "depends_on_concepts": ["forward pass", "loss function"]
+    }
+  ]
+}
+```
+
+The deck plan is a **proposed generation artifact** and must be validated deterministically (required fields, ordering, ID uniqueness, valid `source_refs` and compact token budget) before Stage B begins.
+
+### 2.2 Stage B — Slide-wise content generation
+
+For each planned slide, NarrativeLM generates the slide individually. The compact **deck outline** derived from the validated Stage A plan is **required** in each Stage B request; the fixed max-length previous-slide excerpt provides additional local continuity and is not a substitute for the deck outline.
+
+Illustrative Stage B input:
+
+```json
+{
+  "stage": "slide_generate",
   "slide_position": {
     "slide_index": 4,
     "planned_slide_count": 12
   },
   "topic": "Backpropagation",
   "audience_level": "intermediate",
+  "deck_outline": [
+    {"slide_index": 1, "title": "Motivation", "purpose": "Frame the training problem."},
+    {"slide_index": 2, "title": "Network Structure", "purpose": "Define layers and weights."},
+    {"slide_index": 3, "title": "Forward Pass", "purpose": "Compute activations and loss."},
+    {"slide_index": 4, "title": "Understanding Backpropagation", "purpose": "Apply the chain rule backward."}
+  ],
   "source_chunk": {
     "source_ref": "doc-01:section-04",
     "text": "Backpropagation applies the chain rule..."
@@ -43,12 +122,6 @@ Illustrative per-slide input:
     "max_tokens": 128,
     "text": "The forward pass computes intermediate activations and the final loss..."
   },
-  "deck_outline": [
-    "1. Motivation",
-    "2. Neural network structure",
-    "3. Forward pass",
-    "4. Backpropagation"
-  ],
   "presentation_requirements": {
     "content_depth": "detailed",
     "include_equations": true,
@@ -58,7 +131,7 @@ Illustrative per-slide input:
 }
 ```
 
-Illustrative per-slide output:
+Illustrative Stage B output:
 
 ```json
 {
@@ -76,7 +149,7 @@ Illustrative per-slide output:
 }
 ```
 
-`deck_outline` is an optional compact hint to help prevent global repetition and drift without consuming the context budget. Potential content types include heading, paragraph, bullet list, numbered list, quote, code, math, table and callout. The final set remains to be validated.
+Potential content types include heading, paragraph, bullet list, numbered list, quote, code, math, table and callout. The final set remains to be validated.
 
 NarrativeLM does not receive renderer-specific layout instructions or a generic shared model envelope.
 
@@ -175,13 +248,13 @@ Illustrative output:
 
 For prompt-based editing, `edit_context` can reference an existing slide/component state so CanvasMind returns targeted `modifications` (such as adding, removing or replacing specific allowlisted Tailwind classes, design-token references or layout properties) instead of regenerating the full slide. `custom_css_refs` may only reference approved or reviewed scoped CSS requirements when utility classes are genuinely insufficient.
 
-### 3.1 Tailwind build-time constraint and validation strategy
+### 3.1 Tailwind deterministic compilation and validation boundary
 
-Tailwind normally generates CSS only for class names discoverable during its build process. Runtime-generated class names emitted by CanvasMind may not exist in the compiled stylesheet. Therefore:
+Neural generation and stylesheet compilation are separate responsibilities. Tailwind normally generates CSS only for class names discoverable during its build process, so runtime-generated class names emitted by CanvasMind may not exist in the compiled stylesheet. Therefore:
 
-- Maintain a controlled vocabulary (allowlist) of supported Tailwind utility classes.
-- Ensure every allowlisted class is present in the compiled stylesheet (for example, via explicit build-time safelisting or generated source files).
-- Validate every model-generated class name and responsive variant against the allowlist before accepting the proposal.
+- **CanvasMind (neural generation):** Selects approved Tailwind utility classes, design-token references, layout decisions, responsive overrides, targeted edit modifications and justified custom CSS requirements. It does not generate or control Tailwind build configuration, compilation processes or executable CSS, and it does not redefine the application's design-token schema.
+- **Deterministic style tooling (validation and compilation):** Validates every model-generated class name, responsive variant and design-token reference against the application's supported vocabulary; resolves structured style properties; prepares stylesheet inputs (using a generated class manifest, generated source files, controlled build input or another deterministic method — without prescribing a single Tailwind v4-specific safelisting mechanism); invokes the configured Tailwind compiler; verifies completeness of the resulting CSS artifact; and associates the compiled stylesheet with the presentation build.
+- **HTML renderer:** Consumes only the compiled, validated CSS artifact alongside PIR, composition, vector assets, GSAP specs and MathJax configuration/LaTeX. It must not rely on arbitrary runtime-generated class names absent from the compiled stylesheet.
 - Avoid constructing arbitrary Tailwind class names dynamically from unconstrained model output (such as arbitrary hex values or ad-hoc spacing strings).
 - Use deterministic application-side mapping from structured design tokens (including optional user-selected primary and secondary colours) to supported utilities or validated CSS custom properties.
 
