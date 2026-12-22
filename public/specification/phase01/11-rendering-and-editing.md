@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 22 December 2026  
-**Status:** MVP rendering and editing baseline  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 ## 1. Output model

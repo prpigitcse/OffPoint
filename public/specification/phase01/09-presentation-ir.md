@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 22 December 2026  
-**Status:** Critical proposed application specification; requires implementation review  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 ## 1. Purpose

@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 21 December 2026  
-**Status:** Proposed release strategy  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 ## 1. Release philosophy

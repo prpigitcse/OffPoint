@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 21 December 2026  
-**Status:** Deliberately outside the MVP  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 The features below are intentionally excluded from the first implementation. Deferral does not imply permanent rejection. The core MVP must not depend on these capabilities.

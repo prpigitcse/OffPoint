@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 22 December 2026  
-**Status:** Updated review baseline  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 ## 1. Objective
@@ -180,4 +180,4 @@ The MVP is not intended to be:
 
 Phase 01 defines the product and technical baseline. It does not require every subsystem to be implemented or all three models to be fully trained before implementation begins. The model contracts, PIR and PAP should become stable enough for focused vertical-slice experiments before large-scale dataset construction or training.
 
-**Phase 01 approval:** The 0.1.1 baseline is prepared for review. Overall Phase 01 approval remains pending.
+**Phase 01 approval:** Provisionally reviewed. Overall Phase 01 approval remains pending.

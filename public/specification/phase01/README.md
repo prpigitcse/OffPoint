@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 22 December 2026  
-**Status:** Updated review baseline  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint — Specialised Neural Presentation Generation System
 
 ## Purpose
@@ -87,3 +87,51 @@ The models collaborate through deterministic orchestration and application-level
 - Preserve provenance from generated content to source documents where practical.
 - Do not add infrastructure merely because it may be useful in a future release.
 - Record any scope change consistently across the affected documents.
+
+## Acronyms and abbreviations
+
+| Term | Meaning |
+|---|---|
+| `AI` | Artificial Intelligence |
+| `ALiBi` | Attention with Linear Biases (positional bias method) |
+| `API` | Application Programming Interface |
+| `BF16` | Brain Floating Point 16-bit (reduced mantissa, FP32-like exponent range) |
+| `BPE` | Byte-Pair Encoding (subword tokenisation algorithm) |
+| `CDN` | Content Delivery Network |
+| `CSS` | Cascading Style Sheets |
+| `DOCX` | Microsoft Word Open XML Document format |
+| `DOM` | Document Object Model |
+| `EPUB` | Electronic Publication (e-book format) |
+| `FP16` | IEEE 754 16-bit Half-Precision Floating Point |
+| `FP32` | IEEE 754 32-bit Single-Precision Floating Point |
+| `GIF` | Graphics Interchange Format |
+| `GPU` | Graphics Processing Unit |
+| `GSAP` | GreenSock Animation Platform (JavaScript animation library) |
+| `HTML` | HyperText Markup Language |
+| `ID` | Identifier (such as `slide_id`, `component_id` or `asset_id`) |
+| `IR` | Intermediate Representation (see also `PIR` and `Vector IR`) |
+| `JPEG` / `JPG` | Joint Photographic Experts Group (raster image format) |
+| `JSON` | JavaScript Object Notation |
+| `JSONL` | JSON Lines (one JSON record per line, such as `history.jsonl`) |
+| `LaTeX` | Markup language for mathematical and document typesetting |
+| `LM` | Language Model (as in `NarrativeLM`) |
+| `MD` | Markdown (`.md` text format) |
+| `MIME` | Multipurpose Internet Mail Extensions (media/content type identifier) |
+| `MVP` | Minimum Viable Product |
+| `NLP` | Natural Language Processing |
+| `OCR` | Optical Character Recognition |
+| `ODT` | OpenDocument Text format |
+| `PAP` | Presentation Action Protocol (OffPoint's typed state-mutation protocol) |
+| `PDF` | Portable Document Format |
+| `PIR` | Presentation Intermediate Representation (OffPoint's canonical application state) |
+| `PNG` | Portable Network Graphics (raster image format) |
+| `PPTX` | Microsoft PowerPoint Open XML Presentation format |
+| `RAKE` | Rapid Automatic Keyword Extraction |
+| `RoPE` | Rotary Positional Embedding |
+| `SDPA` | Scaled Dot-Product Attention (PyTorch's portable attention interface) |
+| `SVG` | Scalable Vector Graphics |
+| `TF-IDF` | Term Frequency–Inverse Document Frequency |
+| `TXT` | Plain Text (`.txt` file format) |
+| `UI` | User Interface |
+| `Vector IR` | Structured vector Intermediate Representation emitted by SVGGen |
+| `WebP` | Web Picture (modern raster image format) |

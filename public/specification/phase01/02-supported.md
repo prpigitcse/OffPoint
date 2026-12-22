@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 22 December 2026  
-**Status:** MVP baseline  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 This document describes the first-release capability boundary. Items marked as MVP are in scope; detailed limits and schemas may still require validation.

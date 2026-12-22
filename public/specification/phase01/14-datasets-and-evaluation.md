@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 22 December 2026  
-**Status:** Proposed evaluation framework  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 ## 1. Dataset strategy

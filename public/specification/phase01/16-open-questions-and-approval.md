@@ -2,7 +2,7 @@
 
 **Specification release:** 0.1.1  
 **Updated:** 22 December 2026  
-**Status:** Review checklist  
+**Status:** Provisionally reviewed  
 **Project:** OffPoint
 
 This document separates established decisions from unresolved implementation questions. An unchecked item is not necessarily a blocker for every prototype; it identifies work that must be resolved before the affected capability is treated as stable.
@@ -129,4 +129,4 @@ Phase 01 may be considered complete when:
 8. Training and evaluation plans have measurable next steps.
 9. Major risks and unresolved decisions are recorded.
 
-**Approval status:** Version 0.1.1 is prepared for user review. Overall Phase 01 approval remains pending.
+**Approval status:** Provisionally reviewed. Overall Phase 01 approval remains pending.
