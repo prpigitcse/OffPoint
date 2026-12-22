@@ -45,7 +45,9 @@ The models collaborate through deterministic orchestration and application-level
 ## What changed in 0.1.1
 
 - Dropped Three.js from the current architecture and deferred PixiJS; neither is a required MVP rendering dependency.
-- Simplified the rendering stack to HTML/CSS, SVG.js, GSAP and MathJax.
+- Simplified the rendering stack to HTML, Tailwind CSS (primary styling and design control), scoped CSS (where utility classes are insufficient), SVG.js, GSAP and MathJax.
+- Integrated Tailwind CSS utility-based composition and an application-level design-token system into CanvasMind, its model contract and the Presentation IR, backed by a controlled allowlist and build-time stylesheet coverage strategy.
+- Kept SVGGen's structured vector IR independent of per-element Tailwind classes and preserved GSAP's stable-container animation rule across styling edits.
 - Retained prompt-based AI editing as an MVP capability.
 - Added user-uploaded raster images for designated replaceable image slots, separate from mandatory knowledge-file uploads.
 - Distinguished replaceable image slots, AI-managed structured visuals and protected layout/animation components.

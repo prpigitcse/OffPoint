@@ -38,7 +38,7 @@ flowchart TD
     C[CanvasMind]
     SA[SVGGen adapter]
     S[SVGGen]
-    R[HTML/CSS renderer + SVG.js + GSAP + MathJax]
+    R[HTML + Tailwind CSS + CSS + SVG.js + GSAP + MathJax]
     STORE[(Project, source, assets and revision storage)]
 
     UI --> INPUT
@@ -96,15 +96,16 @@ Components:
 - Task decomposer and dependency manager.
 - Capability registry and model router.
 - Model-specific request adapters.
-- Output decoders and validators.
+- Output decoders and validators (including Tailwind utility-class allowlist and design-token validation).
+- Deterministic mapping from structured design tokens to supported utilities and CSS custom properties.
 - Mapping from validated model output to PAP operations.
 
-No fourth neural planning model is required for the MVP. Deterministic code controls task decomposition, routing, dependencies, retry policy and state transitions.
+No fourth neural planning model or separate neural design-token model is required for the MVP. Deterministic code controls task decomposition, routing, dependencies, token mapping, retry policy and state transitions.
 
 ## 6. Specialised neural model layer
 
 - **NarrativeLM:** source-grounded narrative and content.
-- **CanvasMind:** HTML/CSS-oriented visual composition and supported animation specifications.
+- **CanvasMind:** Tailwind CSS-based visual composition using approved utility classes, shared design tokens and supported animation specifications.
 - **SVGGen:** structured vector assets.
 
 Each model has its own request schema, output schema, tokenizer and adapter. A shared application IR does not make their neural inputs interchangeable.
@@ -127,12 +128,16 @@ The models do not directly write project files, mutate persistent PIR or run arb
 ## 8. Rendering layer
 
 MVP rendering baseline:
-- HTML/CSS for slide structure and layout.
-- SVG.js for constructing and manipulating supported vector content.
-- GSAP for supported animation behaviour.
+- HTML for presentation structure.
+- Tailwind CSS for primary styling and design control, backed by an approved utility allowlist and application-level design tokens.
+- CSS for custom styling where utility classes are insufficient (scoped and validated).
+- SVG.js for constructing and manipulating supported vector content from SVGGen's structured vector IR.
+- GSAP for supported animation behaviour targeting stable containers.
 - MathJax for LaTeX typesetting.
 
-PixiJS is deferred. Three.js has been dropped from the current OffPoint direction. The current product does not require a native 3D engine. HTML/CSS and SVG may support visual treatments or pseudo-3D effects where feasible, but these must not become a hidden dependency on a 3D runtime.
+Tailwind CSS complements rather than replaces SVG.js, GSAP, MathJax or necessary custom CSS. It does not replace SVGGen's structured vector representation.
+
+PixiJS is deferred. Three.js has been dropped from the current OffPoint direction. The current product does not require a native 3D engine. HTML, Tailwind CSS, scoped CSS and SVG may support visual treatments or pseudo-3D effects where feasible, but these must not become a hidden dependency on a 3D runtime.
 
 ## 9. Persistence layer
 
@@ -174,6 +179,7 @@ The storage technology and deployment topology remain open.
 - PIR is the canonical application state.
 - Rendered HTML is derived output.
 - Models have independent neural contracts.
+- CanvasMind uses validated Tailwind utility classes and controlled design tokens rather than arbitrary unvalidated CSS or utility classes.
 - The orchestrator is deterministic.
 - PAP operations are validated before execution.
 - Direct image replacement is restricted to designated slots.

@@ -46,12 +46,14 @@ This document separates established decisions from unresolved implementation que
 
 - [x] PIR is the canonical application-level representation, not a shared neural input schema.
 - [x] Content and composition should be separated and linked by stable IDs.
+- [x] Styling separates allowlisted Tailwind utility classes, design-token references, theme config and optional scoped custom CSS references without replacing semantic properties or SVGGen vector IR.
 - [x] Replaceable image slots are distinct from AI-managed structured visuals and protected components.
 - [x] Direct image replacement is limited to explicitly designated image slots.
 - [x] Replacing an image preserves the stable component/container and its layout/animation references.
 - [x] Animations target stable containers, not replaceable image assets.
 - [ ] Approve the complete top-level PIR schema.
 - [ ] Finalise content block and component types.
+- [ ] Finalise the design-token schema, scale values and CSS custom property naming rules.
 - [ ] Finalise the minimal MVP editability-policy vocabulary.
 - [ ] Define responsive layout representation and schema migration rules.
 - [ ] Define provenance behaviour when content blocks are split or merged.
@@ -70,12 +72,17 @@ This document separates established decisions from unresolved implementation que
 ## F. Rendering and editing
 
 - [x] HTML is the initial output format.
-- [x] MVP rendering baseline is HTML/CSS, SVG.js, GSAP and MathJax.
+- [x] MVP rendering baseline is HTML, Tailwind CSS (primary styling and design control), scoped CSS (where needed), SVG.js, GSAP and MathJax.
+- [x] CanvasMind uses a controlled Tailwind utility-class allowlist and design tokens rather than arbitrary unvalidated classes or CSS.
+- [x] SVGGen keeps structured vector IR control and is not forced to emit Tailwind classes for every vector element.
 - [x] Three.js has been dropped from the current OffPoint direction.
 - [x] PixiJS is deferred from the MVP.
 - [x] Manual text editing is included.
 - [x] Prompt-based AI editing remains in the MVP.
 - [x] Direct image replacement is included for designated slots.
+- [ ] Finalise the approved Tailwind CSS utility allowlist, responsive breakpoints and build-time safelist/compiled-stylesheet strategy.
+- [ ] Define contrast/validation rules for user-selected primary and secondary theme colours (CSS custom properties).
+- [ ] Define scoping and review boundaries for optional custom CSS references.
 - [ ] Finalise supported GSAP animation primitives.
 - [ ] Define prompt-edit acceptance and preview/confirmation behaviour.
 - [ ] Define renderer sanitisation and performance limits.
@@ -95,6 +102,7 @@ This document separates established decisions from unresolved implementation que
 - [x] The 100–200M parameter range is an experiment target, not a capability guarantee.
 - [ ] Define initial datasets and licensing policy for each model.
 - [ ] Define tokenizer benchmarks.
+- [ ] Define Tailwind allowlist validity, compiled-CSS coverage and targeted edit-locality benchmarks for CanvasMind.
 - [ ] Define minimum model and end-to-end evaluation gates.
 - [ ] Define cloud GPU budget and experiment schedule.
 - [ ] Define local inference targets.

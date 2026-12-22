@@ -15,8 +15,8 @@ PIR is an **application-level representation**. It is not a shared neural-model 
 
 - Stable IDs for projects, presentations, slides, content blocks, components and assets.
 - Explicit content types and validated properties.
-- Separation of content from layout/composition.
-- Support for HTML/CSS components, structured vectors, raster media, LaTeX source and supported animation references.
+- Separation of content, layout/composition and styling without duplicating style data redundantly.
+- Support for HTML structure, allowlisted Tailwind CSS utility classes, design-token references, theme configuration, optional scoped custom CSS references, structured vectors, raster media, LaTeX source and supported animation references.
 - Targeted modifications without regenerating the whole presentation.
 - Deterministic rendering from versioned state and assets where practical.
 - Provenance from generated content to supplied knowledge.
@@ -39,6 +39,29 @@ PIR is an **application-level representation**. It is not a shared neural-model 
     "height": 1080,
     "theme": "dark"
   },
+  "theme": {
+    "token_set_ref": "theme-default-dark",
+    "custom_properties": {
+      "--color-primary": "#2563eb",
+      "--color-secondary": "#7c3aed"
+    },
+    "design_tokens": {
+      "colors": {
+        "primary": "var(--color-primary)",
+        "secondary": "var(--color-secondary)",
+        "background": "surface.canvas",
+        "surface": "surface.card",
+        "text_primary": "text.primary",
+        "text_muted": "text.muted"
+      },
+      "typography_scale": "default",
+      "spacing_scale": "default",
+      "radius_scale": "default",
+      "shadow_scale": "default",
+      "breakpoints": ["sm", "md", "lg", "xl"]
+    }
+  },
+  "custom_css_refs": [],
   "sources": [],
   "assets": [],
   "slides": []
@@ -64,6 +87,43 @@ Candidate content block types:
 - Structured asset reference.
 
 Each content type should have its own validated properties. Composition should refer to content block IDs rather than duplicating their text.
+
+## 4.1 Theme, design tokens and component styling
+
+Content, composition and styling remain logically separated in PIR:
+
+- **Theme configuration (`theme`):** Holds the active theme reference, validated CSS custom properties (including the user's optional primary and secondary colour selections) and structured design-token settings covering background/surface colours, text emphasis levels, typography scale, spacing scale, border radius, shadows, layout dimensions and responsive breakpoints.
+- **Component-level style configuration:** Components may store:
+  - `tailwind_classes`: allowlisted Tailwind utility classes for layout, spacing, typography, colours, borders, shadows, radius and alignment.
+  - `token_refs`: references to application-level design tokens mapped deterministically to supported utilities or CSS custom properties.
+  - `responsive`: breakpoint-keyed allowlisted utility overrides.
+  - `custom_css_refs`: optional references to approved scoped custom CSS rules when utility classes are insufficient.
+
+Illustrative component style object:
+
+```json
+{
+  "component_id": "card-01",
+  "type": "container",
+  "style": {
+    "tailwind_classes": ["flex", "flex-col", "gap-4", "rounded-xl", "shadow-sm", "p-6"],
+    "token_refs": {
+      "background": "color.surface.card",
+      "accent": "color.secondary"
+    },
+    "responsive": {
+      "md": ["flex-row", "p-8"]
+    },
+    "custom_css_refs": []
+  }
+}
+```
+
+Key boundaries:
+- Tailwind class references must not replace semantic component properties (such as `type`, `role`, `layout.fit`, `bounds` or `edit_policy`).
+- Tailwind class references must not replace SVGGen's structured vector IR (geometry, paths, connectors, fills and strokes stay in the vector asset).
+- Avoid storing redundant style values in multiple places (for example, duplicating the same colour as both a hardcoded hex value and a theme token reference).
+- Manual text-style edits and optional colour selections should update the relevant structured style/token fields cleanly through the Action Engine.
 
 ## 5. Component roles and editability
 
@@ -185,12 +245,16 @@ PIR validation should check:
 - Editability policy for requested operations.
 - Animation targets and timeline references.
 - Valid LaTeX source representation fields.
+- Supported Tailwind utility classes against the controlled allowlist (no unvalidated runtime-only class names).
+- Valid design-token references, theme CSS custom property formats and optional custom CSS references.
+- Non-conflicting style fields on image slots and protected components so styling cannot break frame bounds, clipping or animation bindings.
 - Supported style and animation values.
 
 ## 11. Open design questions
 
 - JSON-only persistence versus typed internal objects with JSON serialisation.
 - Responsive dimensions and breakpoints.
+- Exact design-token schema, scale values and CSS custom property naming conventions.
 - Per-slide versus per-component layout ownership.
 - Speaker-note structure.
 - Exact policy vocabulary and operation permissions.

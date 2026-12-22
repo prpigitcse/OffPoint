@@ -13,7 +13,10 @@ HTML is the only planned presentation output format for the initial release. Ren
 
 | Responsibility | Technology / representation |
 |---|---|
-| Slide structure and layout | HTML/CSS |
+| Presentation structure | HTML |
+| Primary styling and design control | Tailwind CSS (controlled utility allowlist) |
+| Custom styling (where needed) | Scoped CSS |
+| Design tokens and theming | Application-level design tokens and validated CSS custom properties |
 | Application/editor UI | Existing web application stack |
 | Vector construction and manipulation | SVG.js |
 | Animation | GSAP |
@@ -21,18 +24,31 @@ HTML is the only planned presentation output format for the initial release. Ren
 | Canonical presentation state | Presentation IR |
 | Validated state changes | PAP + Action Engine |
 
-PixiJS is deferred from the MVP. Three.js has been dropped from the current OffPoint direction. Native 2D/3D scene-engine functionality is not a requirement for the initial release. HTML/CSS and SVG may be used for suitable visual effects, including limited pseudo-3D/isometric treatments, where these remain practical and performant.
+Tailwind CSS complements SVG.js, GSAP, MathJax and necessary custom CSS rather than replacing them. PixiJS is deferred from the MVP. Three.js has been dropped from the current OffPoint direction. Native 2D/3D scene-engine functionality is not a requirement for the initial release. HTML, Tailwind CSS, scoped CSS and SVG may be used for suitable visual effects, including limited pseudo-3D/isometric treatments, where these remain practical and performant.
 
 ## 3. Rendering responsibilities
 
 - Convert validated slide and content IR into semantic HTML.
-- Apply CSS layout, theme and supported responsive rules.
+- Apply allowlisted Tailwind CSS utility classes from the compiled stylesheet.
+- Resolve application-level design tokens and validated CSS custom properties (including user-selected optional primary and secondary theme colours).
+- Apply scoped custom CSS only where utility classes are insufficient.
 - Render mathematical expressions from stored LaTeX source through MathJax.
-- Resolve and render structured vector assets through SVG.js.
+- Resolve and render structured vector assets through SVG.js (keeping vector geometry, paths, connectors, fills and strokes inside SVGGen's structured vector IR, while Tailwind may style surrounding SVG containers and shared presentation chrome).
 - Resolve user-uploaded raster assets in permitted image slots.
-- Apply supported GSAP animation specifications.
+- Apply supported GSAP animation specifications targeting stable containers.
 - Handle slide navigation and presentation playback.
 - Keep renderer behaviour bounded by the capabilities represented in PIR.
+
+### 3.1 Custom CSS boundaries
+
+Do not attempt to eliminate CSS entirely. Custom CSS remains acceptable for:
+- Complex visual effects.
+- Custom keyframes where GSAP is not appropriate.
+- Specialised renderer requirements.
+- CSS features not adequately covered by the approved utility system.
+- Carefully scoped component-specific behaviour.
+
+Ordinary layout, spacing, typography, colour, border, radius, shadow and common component styling should prefer Tailwind utility classes and design tokens.
 
 ## 4. Manual text editing
 
@@ -44,7 +60,7 @@ Initial manual text controls:
 - Change text alignment.
 - Undo and redo supported operations.
 
-Manual edits must update PIR through the Action Engine. The rendered DOM is not the canonical data store; direct DOM changes must not become the only copy of a user's edits.
+Manual edits must update PIR through the Action Engine and remain independent of Tailwind layout editing. The rendered DOM is not the canonical data store; direct DOM changes must not become the only copy of a user's edits.
 
 ## 5. Direct image replacement
 
@@ -70,7 +86,7 @@ Use `cover` or `contain`-style fit behaviour and allow cropping only within the 
 
 ### 5.3 Stable animation container
 
-GSAP animations must target the stable image-slot wrapper/container, not the replaceable image element or asset identity. When an image is changed, its wrapper and timeline target remain the same. This is an MVP architectural rule, not a deferred enhancement.
+Tailwind controls base presentation styling; GSAP controls animation behaviour and runtime transitions. GSAP animations must target the stable image-slot wrapper/container, not the replaceable image element or asset identity. When an image is changed, its wrapper and timeline target remain the same. Tailwind styling changes must not unintentionally break animation targets, component identities, clipping, layout bounds or image replacement behaviour. This is an MVP architectural rule, not a deferred enhancement.
 
 ## 6. Component categories and editing paths
 
@@ -90,32 +106,44 @@ The MVP needs a minimal explicit classification and policy validation. A rich po
 
 ## 7. Prompt-based AI editing
 
-Prompt-based editing remains an MVP feature. It is used for supported changes to:
+Prompt-based editing remains an MVP feature. Tailwind utility classes and design tokens make visual modifications targeted and predictable. Representative prompts include:
+- "Make this heading larger and more prominent."
+- "Increase the spacing between these sections."
+- "Use a two-column layout."
+- "Change the card background to the secondary theme colour."
+- "Give this section rounded corners and a subtle shadow."
+- "Make this slide less visually crowded."
+
+It is used for supported changes to:
 - Layout and composition.
-- Visual hierarchy and style.
+- Visual hierarchy, allowlisted Tailwind utility classes, design-token references and style.
 - SVGGen diagrams and other structured vector visuals.
 - Supported animation behaviour.
 - Component appearance and relationships within allowed constraints.
 - Text/narrative content when routed to the appropriate model.
 
-The system should inspect existing PIR and propose targeted operations. It must not regenerate everything by default. Changes are validated and applied through PAP and the Action Engine.
+The system should inspect existing PIR and propose targeted operations against the affected classes, design tokens or layout properties. It must not regenerate the entire slide or presentation when a local modification is sufficient. Changes are validated and applied through PAP and the Action Engine.
 
-Prompt-based AI editing does not mean arbitrary access to all components. Component role, editability policy and renderer capabilities remain authoritative.
+Manual text editing and user-replaceable image slots continue working independently of Tailwind styling. Prompt-based AI editing does not mean arbitrary access to all components. Component role, editability policy and renderer capabilities remain authoritative.
 
 ## 8. What the MVP editor is not
 
 The MVP does not include:
 - Full drag-and-drop layout editing.
+- A manual CSS editor.
 - Manual SVG path/node editing.
 - Manual 3D object editing.
 - Full animation timeline editing.
 - A PowerPoint-style master-slide system.
+- A component marketplace or theme marketplace.
 - Freeform replacement of every generated visual.
 
 ## 9. Rendering safety and performance
 
-- Do not evaluate arbitrary model-generated JavaScript.
-- Sanitise generated markup and enforce CSS/animation allowlists.
+- Do not evaluate arbitrary model-generated JavaScript or inject arbitrary unvalidated CSS.
+- Sanitise generated markup and enforce Tailwind utility-class, custom CSS reference and animation allowlists.
+- Ensure all allowlisted Tailwind utility classes exist in the compiled stylesheet at build time; do not rely on unvalidated runtime class generation.
+- Validate CSS custom property names and values (including user-selected theme colours).
 - Validate SVGGen vector IR before SVG.js rendering.
 - Validate image assets before storage and display.
 - Restrict external resource references where appropriate.

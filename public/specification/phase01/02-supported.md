@@ -18,7 +18,7 @@ The UI should provide sensible defaults and allow optional fields where appropri
 - Slide count or target slide count.
 - Content depth.
 - Design style and theme.
-- Optional primary and secondary colour selector.
+- Optional primary and secondary colour selector (mapped to controlled theme tokens or validated CSS custom properties).
 - Visual complexity.
 - Animation level.
 - Mathematical-content preference.
@@ -67,7 +67,7 @@ External web search, external retrieval and external source injection are not su
 ## 3. Neural generation
 
 - NarrativeLM generates slide structure, titles, content blocks, summaries, equations and speaker notes where requested.
-- CanvasMind generates visual hierarchy, component layouts, dimensions, composition and supported animation specifications.
+- CanvasMind generates visual hierarchy, component layouts, dimensions, Tailwind CSS-based composition using approved utility classes and design tokens, and supported animation specifications.
 - SVGGen generates or modifies structured vector assets when a composition task requires them.
 - Each model uses its own request and response schema through its own adapter.
 - The orchestrator may execute independent tasks in parallel.
@@ -75,10 +75,11 @@ External web search, external retrieval and external source injection are not su
 
 ## 4. Presentation output and rendering
 
-- HTML is the initial presentation output.
-- HTML/CSS represents slide structure, layout and text.
+- HTML is the initial presentation output format for slide structure.
+- Tailwind CSS is the primary styling and design-control system, driven by a controlled utility vocabulary and application-level design tokens.
+- Scoped custom CSS is permitted where Tailwind utility classes are insufficient (such as complex visual effects or specialised renderer behaviour).
 - SVG.js supports SVG construction/manipulation for structured vector graphics.
-- GSAP supports the defined animation subset.
+- GSAP supports the defined animation subset targeting stable containers.
 - MathJax renders stored LaTeX source.
 - No native PixiJS or Three.js scene runtime is required in the MVP.
 
@@ -107,7 +108,7 @@ Direct replacement is not available for SVGGen diagrams, charts, connected illus
 Prompt-based editing remains an MVP capability. It can request supported targeted changes to:
 
 - Layout and composition.
-- Visual hierarchy and style.
+- Visual hierarchy, approved Tailwind utility classes, design-token references and style.
 - Structured SVG/vector assets.
 - Supported animation settings.
 - Other non-text visual refinements represented in PIR.
@@ -143,7 +144,10 @@ Storage implementation remains open.
 | Concern | MVP baseline |
 |---|---|
 | Application UI | Existing web application stack; implementation details reviewed separately |
-| Slide structure and layout | HTML/CSS |
+| Slide structure | HTML |
+| Primary styling and design control | Tailwind CSS (controlled utility allowlist) |
+| Custom styling (where needed) | Scoped CSS |
+| Design tokens and theming | Application-level design tokens mapped to Tailwind utilities and validated CSS custom properties |
 | Vector construction/manipulation | SVG.js |
 | Animation | GSAP |
 | Mathematical typesetting | MathJax |
@@ -161,4 +165,8 @@ Storage implementation remains open.
 - Manual 3D object manipulation.
 - Full animation timeline editing.
 - Drag-and-drop freeform slide layout editing.
+- A manual CSS editor.
+- A separate neural design-token model.
+- Arbitrary model-generated CSS or JavaScript execution.
+- A component marketplace or theme marketplace.
 - PPTX/PDF/video export.

@@ -74,7 +74,7 @@ NarrativeLM does not receive renderer-specific layout instructions or a generic 
 
 ## 3. CanvasMind contract
 
-CanvasMind receives selected slide content from application state, the design constraints and the supported component/renderer capability set.
+CanvasMind receives selected slide content from application state, the design constraints, the active design-token configuration, the approved Tailwind utility vocabulary reference and the supported component/renderer capability set. Its contract remains independent of NarrativeLM and SVGGen — there is no universal neural-model request envelope.
 
 Illustrative input:
 
@@ -90,16 +90,32 @@ Illustrative input:
     "density": "moderate",
     "animation_level": "subtle"
   },
+  "theme_tokens": {
+    "token_set_ref": "theme-default-dark",
+    "primary_color": "#2563eb",
+    "secondary_color": "#7c3aed"
+  },
+  "style_system": {
+    "engine": "tailwind_css",
+    "utility_allowlist_ref": "tailwind-mvp-v1",
+    "responsive_breakpoints": ["sm", "md", "lg", "xl"]
+  },
   "canvas": {
     "width": 1920,
     "height": 1080
   },
   "renderer_capabilities": {
-    "html_css": true,
+    "html": true,
+    "tailwind_css": true,
+    "scoped_custom_css": true,
     "svg_assets": true,
     "gsap_animations": true,
     "mathjax": true,
     "native_3d_runtime": false
+  },
+  "edit_context": {
+    "mode": "generate",
+    "target_component_ids": []
   }
 }
 ```
@@ -109,27 +125,59 @@ Illustrative output:
 ```json
 {
   "slide_id": "slide-01",
-  "layout_id": "title-and-content",
+  "layout_id": "two-column-content",
   "components": [
     {
       "component_id": "component-01",
       "source_block_id": "block-01",
       "kind": "text",
-      "bounds": {"x": 120, "y": 260, "width": 900, "height": 240}
+      "bounds": {"x": 120, "y": 260, "width": 900, "height": 240},
+      "tailwind_classes": [
+        "flex",
+        "flex-col",
+        "gap-4",
+        "text-3xl",
+        "font-semibold",
+        "text-theme-text"
+      ],
+      "token_refs": {
+        "surface": "color.surface.primary",
+        "text": "color.text.primary",
+        "spacing": "space.section"
+      },
+      "responsive": {
+        "md": ["text-4xl", "gap-6"]
+      },
+      "custom_css_refs": []
     },
     {
       "component_id": "image-slot-01",
       "kind": "image_slot",
       "role": "user_replaceable_media",
-      "asset_ref": "asset-001"
+      "asset_ref": "asset-001",
+      "tailwind_classes": ["rounded-xl", "overflow-hidden", "shadow-md"],
+      "custom_css_refs": []
     }
   ],
+  "modifications": [],
   "asset_requests": [],
   "animation_specs": []
 }
 ```
 
-CanvasMind must use only supported component types and animation targets. It may describe a replaceable image slot but must not grant permission to replace an arbitrary visual.
+For prompt-based editing, `edit_context` can reference an existing slide/component state so CanvasMind returns targeted `modifications` (such as adding, removing or replacing specific allowlisted Tailwind classes, design-token references or layout properties) instead of regenerating the full slide. `custom_css_refs` may only reference approved or reviewed scoped CSS requirements when utility classes are genuinely insufficient.
+
+### 3.1 Tailwind build-time constraint and validation strategy
+
+Tailwind normally generates CSS only for class names discoverable during its build process. Runtime-generated class names emitted by CanvasMind may not exist in the compiled stylesheet. Therefore:
+
+- Maintain a controlled vocabulary (allowlist) of supported Tailwind utility classes.
+- Ensure every allowlisted class is present in the compiled stylesheet (for example, via explicit build-time safelisting or generated source files).
+- Validate every model-generated class name and responsive variant against the allowlist before accepting the proposal.
+- Avoid constructing arbitrary Tailwind class names dynamically from unconstrained model output (such as arbitrary hex values or ad-hoc spacing strings).
+- Use deterministic application-side mapping from structured design tokens (including optional user-selected primary and secondary colours) to supported utilities or validated CSS custom properties.
+
+CanvasMind must use only supported component types, allowlisted utility classes, approved design tokens and valid animation targets. It may describe a replaceable image slot but must not grant permission to replace an arbitrary visual.
 
 ## 4. SVGGen contract
 
@@ -171,7 +219,7 @@ Illustrative output:
 }
 ```
 
-The vector vocabulary and grammar must be bounded and validated. Arbitrary SVG/JavaScript is not an accepted substitute for structured output.
+The vector vocabulary and grammar must be bounded and validated. Arbitrary SVG/JavaScript is not an accepted substitute for structured output. SVGGen is not required to emit Tailwind utility classes for vector elements; it retains control over vector geometry, paths, connectors, fills and strokes through its structured vector IR.
 
 ## 5. Adapter responsibilities
 

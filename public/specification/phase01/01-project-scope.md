@@ -34,7 +34,7 @@ Interprets the bounded knowledge context and explicit presentation requirements.
 
 ### CanvasMind — visual composition
 
-Transforms structured slide content and design constraints into component layouts, visual hierarchy, dimensions, HTML/CSS-oriented composition and supported animation specifications. It can request vector assets from SVGGen. It does not create unrestricted executable application code.
+Transforms structured slide content and design constraints into component layouts, visual hierarchy, dimensions, responsive behaviour and supported animation specifications. It uses **Tailwind CSS** utility classes and a controlled design-token system as its primary styling mechanism, preferring approved utilities and tokens over custom CSS. It can request vector assets from SVGGen. It does not introduce arbitrary unvalidated CSS, unsupported utility classes or unrestricted executable application code.
 
 ### SVGGen — structured vector graphics
 
@@ -56,7 +56,7 @@ The first useful release aims to:
 - Generate structured vector assets through SVGGen when needed.
 - Maintain a canonical Presentation IR.
 - Validate model proposals and apply state changes through PAP and the Action Engine.
-- Render the presentation as HTML using HTML/CSS, SVG.js, GSAP and MathJax.
+- Render the presentation as HTML using HTML, Tailwind CSS (primary styling and design control), CSS (custom styling where utility classes are insufficient), SVG.js, GSAP and MathJax.
 - Support manual editing of text content.
 - Retain prompt-based AI editing for supported visual, layout and animation changes.
 - Allow users to upload raster images and replace images only in designated replaceable image slots.
@@ -72,7 +72,7 @@ The UI should provide separate structured controls. Candidate fields are:
 - Content depth.
 - Design style.
 - Theme.
-- Optional primary and secondary colour selection.
+- Optional primary and secondary colour selection (mapped to controlled theme tokens or validated CSS custom properties).
 - Visual complexity.
 - Animation level.
 - Mathematical-content preference.
@@ -129,7 +129,8 @@ The MVP does not become a full drag-and-drop design suite. Richer component-edit
    └── Update Presentation IR and asset references
 
 7. Render and preview
-   ├── Render HTML/CSS
+   ├── Render HTML structure with Tailwind CSS utilities and design tokens
+   ├── Apply scoped custom CSS only where utility classes are insufficient
    ├── Render vector assets with SVG.js
    ├── Typeset LaTeX with MathJax
    ├── Apply supported GSAP animations
@@ -154,7 +155,10 @@ The MVP is not intended to be:
 - A full PowerPoint replacement.
 - A general-purpose drag-and-drop design editor.
 - A general-purpose image-generation platform.
-- A coding agent that executes arbitrary generated scripts.
+- A coding agent that executes arbitrary generated scripts or arbitrary model-generated CSS.
+- A manual CSS editor.
+- A separate neural design-token model.
+- A component marketplace or theme marketplace.
 - A native 3D presentation engine.
 - A system that guarantees factual correctness solely because users supplied the source material.
 - A PPTX, PDF or video export platform in its first release.

@@ -77,6 +77,9 @@ PAP is a typed application mutation protocol. Candidate operation families inclu
 - Set or update supported animation specifications.
 - Update LaTeX source or math style.
 - Replace the asset reference in a permitted image slot.
+- Update theme/design-token configuration (including validated CSS custom properties for optional primary/secondary colours).
+- Update component-level allowlisted Tailwind utility classes and responsive overrides.
+- Attach or remove approved scoped custom CSS references where utility classes are insufficient.
 - Apply supported text-style or layout changes.
 
 Each operation should define target IDs, typed values, preconditions, expected effects and relevant policy requirements. Exact operation schemas remain open.
@@ -88,8 +91,8 @@ PAP is not a universal neural request format. Models produce their own output st
 1. Receive a candidate PAP operation or batch.
 2. Validate operation schema and version.
 3. Resolve target references.
-4. Check component role, editability policy and renderer capability.
-5. Check constraints and numeric bounds.
+4. Check component role, editability policy, Tailwind utility-class allowlist, design-token references and renderer capability.
+5. Check constraints, custom CSS reference allowlists and numeric bounds.
 6. Apply operations to a working copy or transaction.
 7. Validate the resulting PIR and asset references.
 8. Commit atomically.
@@ -105,6 +108,7 @@ A direct image replacement must:
 - Validate that the new asset is an allowed raster type and has passed image decoding and size checks.
 - Update the slot's asset reference/version only.
 - Preserve component ID, bounds, fit mode, clip, stacking order and animation reference.
+- Ensure subsequent Tailwind styling changes on the slot or parent container do not alter the animation target or break clipping/layout bounds.
 - Preserve or create an undo/revision record.
 - Reject attempts to replace AI-managed vector visuals or protected components through the direct replacement path.
 
@@ -127,7 +131,15 @@ For prompt-based editing:
 8. Apply changes transactionally.
 9. Save a revision and re-render affected content.
 
-Prompt-based editing remains part of the MVP. A targeted edit should not regenerate the complete presentation unless the request genuinely requires a broad redesign.
+Prompt-based editing remains part of the MVP. Examples of targeted Tailwind-based edits include:
+- "Make this heading larger and more prominent."
+- "Increase the spacing between these sections."
+- "Use a two-column layout."
+- "Change the card background to the secondary theme colour."
+- "Give this section rounded corners and a subtle shadow."
+- "Make this slide less visually crowded."
+
+CanvasMind inspects the relevant current composition and proposes targeted updates to the affected Tailwind classes, design tokens or layout properties. A targeted edit should not regenerate the complete presentation or entire slide when a local modification is sufficient.
 
 ## 10. Error handling
 

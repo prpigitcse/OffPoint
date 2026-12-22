@@ -26,13 +26,15 @@ Do not assume that all models need identical transformer architecture, vocabular
 
 - Component and layout vocabulary.
 - Spatial and dimensional representations.
-- HTML/CSS-oriented composition structures.
+- Tailwind CSS utility-class selection from a controlled allowlist (flexbox, grid, spacing, sizing, positioning, typography, colours, borders, shadows, radius and responsive variants).
+- Design-token referencing and consistent styling across slides.
+- Preferring approved Tailwind utilities and design tokens over custom CSS requests.
 - Design constraints and visual hierarchy.
 - Image-slot and component-role selection.
 - Supported animation specifications and stable target references.
-- Targeted composition modification.
+- Targeted Tailwind class, token and layout modification during prompt-based editing.
 
-The MVP target is HTML/CSS composition and GSAP specifications. PixiJS scene-generation tasks are deferred; Three.js is dropped from the current direction. Neither engine is part of the initial training objective.
+The MVP target is HTML, Tailwind CSS (with controlled utility allowlist and design tokens), scoped custom CSS where needed, SVG.js, GSAP and MathJax. PixiJS scene-generation tasks are deferred; Three.js is dropped from the current direction. Neither engine is part of the initial training objective.
 
 ## 4. SVGGen research areas
 
@@ -40,14 +42,14 @@ The MVP target is HTML/CSS composition and GSAP specifications. PixiJS scene-gen
 - Coordinate, geometry and path representation.
 - Grouping, labels, connectors and styling.
 - Common diagram structures.
-- Vector IR generation and targeted modification.
+- Vector IR generation and targeted modification (kept independent of Tailwind utility classes per vector element).
 - Structural validity and renderer compatibility.
 
 ## 5. Tokenizer experiments
 
 Evaluate:
 - BPE, Unigram or other suitable subword approaches.
-- Domain-specific tokens and operation vocabulary.
+- Domain-specific tokens and operation vocabulary (including Tailwind utility classes and design-token identifiers for CanvasMind).
 - Vocabulary size.
 - Sequence length and fragmentation rate.
 - Rare operation, coordinate and numeric representation.

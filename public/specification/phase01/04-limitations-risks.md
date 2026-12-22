@@ -61,6 +61,7 @@ Replacing an image can break composition or animation if animation timelines tar
 - Keep a stable wrapper/container and component ID.
 - Preserve slot bounds, clipping, stacking order and animation binding on replacement.
 - Animate the stable container, not the replaceable asset node.
+- Ensure Tailwind class and style edits do not unintentionally alter component identity, clipping, layout bounds or animation targets.
 - Fit or crop within the existing frame; do not stretch images to arbitrary dimensions.
 - Validate asset type, decoding, dimensions and size before committing.
 - Apply replacement atomically and preserve undo/revision history.
@@ -69,24 +70,35 @@ The MVP requires a minimal editability classification. A richer configurable per
 
 ## 8. Model output and code execution security
 
-Models must not generate arbitrary JavaScript that the application blindly executes. Prefer typed IR, allowlisted CSS/animation properties and validated SVG operations. Sanitise markup and validate assets before rendering.
+Models must not generate arbitrary JavaScript or unvalidated CSS that the application blindly executes or injects. Prefer typed IR, allowlisted Tailwind utility classes, validated CSS custom properties, constrained animation properties and validated SVG operations. Sanitise markup and validate assets before rendering.
 
-## 9. SVG safety
+## 9. Tailwind build-time class discovery and runtime styling
+
+Tailwind CSS normally generates rules only for class names discoverable during its build process. Arbitrary class names emitted by CanvasMind at runtime may not exist in the compiled stylesheet and can silently fail to style slides.
+
+**Mitigations:**
+- Maintain a controlled vocabulary (allowlist) of supported Tailwind utility classes.
+- Ensure all allowlisted utility classes are present in the compiled stylesheet (for example, via explicit build-time safelisting or generated source files).
+- Validate every model-generated class name against the allowlist before applying PAP operations.
+- Do not dynamically construct arbitrary Tailwind class strings from unconstrained model values.
+- Map structured design tokens (including user-selected theme colours) deterministically to supported utilities or validated CSS custom properties.
+
+## 10. SVG safety
 
 SVG can contain active or externally referenced content. User-uploaded SVG is not part of the initial media upload baseline. SVGGen output must use a restricted structured representation and a controlled renderer. Avoid accepting arbitrary SVG markup as trusted input.
 
-## 10. Performance and hardware
+## 11. Performance and hardware
 
 The development laptop has limited memory and no discrete GPU. Training may require cloud GPU resources. Local inference, browser rendering and animation performance must be measured on target devices rather than assumed.
 
-## 11. Dataset provenance and licensing
+## 12. Dataset provenance and licensing
 
 Training data may be copyrighted, incompatible with intended distribution or low quality. Track dataset provenance, licences, transformations and splits. Public availability does not automatically grant rights for training or redistribution.
 
-## 12. Project and revision integrity
+## 13. Project and revision integrity
 
 Incorrect history handling can lose edits or restore mismatched assets. Persist PIR and asset references transactionally. Asset versions referenced by snapshots must remain addressable for restoration.
 
-## 13. Scope complexity
+## 14. Scope complexity
 
 Three neural models, orchestration, editing, rendering and versioning remain a significant project. Build vertical slices. Stabilise core application contracts and prove each model's contribution before expanding the editor or adding infrastructure.

@@ -37,14 +37,17 @@ Evaluate against human-authored and deterministic-template baselines where possi
 
 Measure:
 - Layout and component-schema validity.
+- Tailwind utility-class allowlist validity (and compiled stylesheet coverage with zero silently dropped classes).
+- Design-token usage and unnecessary custom CSS rate.
+- Responsive breakpoint behaviour.
 - Overlap, clipping and overflow.
 - Text/content fit.
-- Visual hierarchy and consistency.
+- Visual hierarchy and cross-slide styling consistency.
 - Alignment, spacing and balance.
 - Asset-slot classification correctness.
 - Compliance with protected component boundaries.
-- Animation validity and stable target references.
-- Targeted edit locality (unrequested components remain unchanged).
+- Animation validity and stable target references after style edits.
+- Targeted edit locality (unrequested components and classes remain unchanged).
 - Browser render success and measured runtime performance.
 
 ## 4. SVGGen evaluation
@@ -58,6 +61,7 @@ Measure:
 - Editability and stable element references.
 - Bounds, clipping and overflow.
 - Correctness of targeted modifications.
+- Independence of vector IR from per-element Tailwind utility classes (container styling evaluated at slide-composition level).
 
 ## 5. Editing and image-slot evaluation
 
@@ -71,6 +75,7 @@ The editing system needs its own acceptance tests:
 - Invalid or oversized assets are rejected safely.
 - Undo and revision restore the previous asset reference/version.
 - Prompt-based visual edits update only intended targets unless a broader change was requested.
+- Tailwind style edits on a slot or surrounding container preserve component identity, frame bounds, clipping, stacking order and stable animation targets.
 
 ## 6. End-to-end evaluation
 
@@ -95,6 +100,7 @@ Compare against:
 - Ablations with and without classical NLP preprocessing.
 - Shared versus specialised tokenizer experiments.
 - Model-only versus model-plus-validator pipelines.
+- Controlled Tailwind utility allowlist plus design-token mapping versus raw/custom CSS generation.
 
 Ablations should isolate the contribution of each subsystem rather than compare only whole-system outputs.
 

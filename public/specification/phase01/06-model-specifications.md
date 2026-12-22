@@ -27,7 +27,7 @@ Transform supplied knowledge and explicit presentation requirements into a coher
 
 - Web search or external knowledge retrieval.
 - Independent authoritative fact verification.
-- HTML/CSS layout generation.
+- HTML, Tailwind CSS or custom CSS layout generation.
 - SVG path construction or vector asset editing.
 - Animation or renderer configuration.
 - DOM manipulation or arbitrary code execution.
@@ -45,30 +45,35 @@ Translate structured slide content and visual constraints into a coherent visual
 
 ### Responsibilities
 
-- Select suitable layout patterns.
-- Establish visual hierarchy, alignment, spacing and balance.
+- Select suitable layout patterns and construct layouts using flexbox, grid, spacing, sizing and positioning utilities.
+- Select approved **Tailwind CSS** utility classes from the controlled vocabulary.
+- Apply typography, colours, backgrounds, borders, shadows, rounded corners and responsive behaviour via Tailwind utilities and shared design tokens.
+- Establish visual hierarchy, alignment, spacing, balance and consistent visual styling across slides.
+- Reuse approved styling patterns and component conventions.
 - Define component identities, positions, dimensions and relationships.
-- Specify HTML/CSS-oriented composition using supported properties and component types.
+- Prefer existing Tailwind utility classes and approved design tokens over generating custom CSS; request custom CSS only when utility classes are genuinely insufficient.
 - Determine where an image slot, structured vector asset or protected layout component is appropriate.
 - Request SVGGen assets when structured vector content is required.
 - Specify supported GSAP animation behaviour and stable animation targets.
-- Propose targeted layout, style and visual modifications for prompt-based editing.
+- Modify existing Tailwind classes, design-token references and layout properties during prompt-based editing, preferring targeted local changes over regenerating whole slides.
 - Respect editability classifications and slot boundaries in the current PIR.
 
 ### Non-responsibilities
 
 - Authoritative factual research.
 - Rewriting the narrative unless explicitly tasked and routed to an appropriate content operation.
-- Arbitrary executable JavaScript generation.
+- Generating arbitrary unvalidated CSS or unsupported Tailwind utility classes.
+- Generating arbitrary executable JavaScript.
 - Direct DOM access or browser automation.
 - Direct persistent PIR mutation.
+- Forcing Tailwind utility classes onto every SVGGen vector element (SVGGen keeps structured vector IR control).
 - Native PixiJS scene generation in the MVP.
 - Three.js scene generation or integration; Three.js is dropped from the current direction.
 - General-purpose 3D scene authoring.
 
 ### Design considerations
 
-CanvasMind operates on structured content and constraints, not raw unbounded user text alone. It should use a bounded component/layout vocabulary. Animation specifications should target stable component wrappers. Replacing an image asset inside a slot must not invalidate the timeline target.
+CanvasMind operates on structured content and constraints, not raw unbounded user text alone. It should use a bounded component/layout vocabulary, an allowlisted Tailwind utility vocabulary and shared design tokens. Animation specifications should target stable component wrappers. Replacing an image asset inside a slot or adjusting Tailwind utility classes must not invalidate the timeline target, clipping, layout bounds or component identity.
 
 ## 3. SVGGen
 
@@ -97,7 +102,7 @@ Generate and modify editable vector graphics through a structured vector represe
 
 ### Vector representation
 
-SVGGen should produce structured vector IR, not rely exclusively on unrestricted raw SVG strings. SVG.js is the application-side construction/manipulation adapter. The accepted vector representation must be validated before rendering.
+SVGGen should produce structured vector IR, not rely exclusively on unrestricted raw SVG strings. It retains control over vector-specific properties such as geometry, paths, connectors, fills and strokes. SVGGen is not required to emit Tailwind utility classes for every vector element; Tailwind may style surrounding SVG containers and shared presentation chrome. SVG.js is the application-side construction/manipulation adapter. The accepted vector representation must be validated before rendering.
 
 ## 4. Model size and architecture
 
