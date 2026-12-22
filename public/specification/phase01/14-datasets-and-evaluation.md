@@ -26,7 +26,8 @@ Measure:
 - Correctness relative to supplied source material.
 - Unsupported-claim rate.
 - Summary and paraphrase fidelity.
-- Slide-level relevance and content fit.
+- Slide-level relevance, cross-slide repetition/redundancy rate and content fit.
+- Sensitivity to per-slide source chunking and previous-slide excerpt length (diagnosing chunk overlap or missing deck outline before escalating NarrativeLM context from 1024 to 2048 tokens).
 - Mathematical source validity.
 - Speaker-note usefulness.
 - Schema compliance and provenance coverage.
@@ -98,6 +99,8 @@ Compare against:
 - Rule-based content/layout generation.
 - Larger general-purpose models as evaluation references where permitted.
 - Ablations with and without classical NLP preprocessing.
+- Slide-wise NarrativeLM context ablations (previous-slide excerpt only vs excerpt + compact deck outline; 1024 vs conditional 2048 context).
+- Parameter-scaling comparisons on identical contracts and evaluation suites (100–200M baseline vs gradual scaling toward ~300M for NarrativeLM and SVGGen).
 - Shared versus specialised tokenizer experiments.
 - Model-only versus model-plus-validator pipelines.
 - Controlled Tailwind utility allowlist plus design-token mapping versus raw/custom CSS generation.

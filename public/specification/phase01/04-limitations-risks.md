@@ -7,7 +7,7 @@
 
 ## 1. Small-model capability
 
-Models in the approximate 100–200M parameter range may struggle with long-range reasoning, complex instructions, robust mathematical derivation, detailed layout planning and consistent structured output.
+Models in the approximate 100–200M parameter initial baseline (with gradual empirical scaling planned toward ~300M for SVGGen and NarrativeLM only after evaluation) may struggle with long-range reasoning, complex instructions, robust mathematical derivation, detailed layout planning and consistent structured output.
 
 **Mitigations:**
 - Keep each model's task narrow.
@@ -42,11 +42,11 @@ The user-supplied-only boundary does not guarantee that supplied facts are true.
 
 Uploaded files and explanation text are untrusted input. They must not override application instructions, policies, model constraints or tool permissions. Treat embedded instructions as content unless the user explicitly expresses them through the UI's intended instruction channel. Never execute uploaded text as code.
 
-## 5. Context length and retrieval quality
+## 5. Context length, slide-wise chunking and retrieval quality
 
-Long or numerous files can exceed a small model's context window. Relevant sections may also be omitted by simple retrieval.
+An initial **1024-token context** across all three models keeps training fast and memory-efficient, but leaves limited room for verbose JSON or full uploaded documents. Long or numerous files can exceed the window, uneven chunking can starve or truncate individual slides, and a short previous-slide excerpt alone may miss global deck arc (causing repetition across distant slides).
 
-**Mitigations:** parse into sections, preserve provenance, use structural and keyword selection, create bounded topic-specific context and measure retrieval recall. Add embeddings only when the simpler baseline proves inadequate.
+**Mitigations:** parse into sections, preserve provenance, partition source files deterministically or via classical NLP across/per slides, generate NarrativeLM **slide-wise** with a fixed max-length previous-slide excerpt, apply merge-small / split-large chunk budgeting, consider a compact deck outline, and measure repetition and retrieval recall. If evaluation shows repetition or unnecessary content caused by context limits (rather than chunk overlap or missing outline context), extend **NarrativeLM** to **2048 tokens** (made lightweight by using RoPE/ALiBi). Add embeddings only when the simpler baseline proves inadequate.
 
 ## 6. Mathematical reliability
 

@@ -22,22 +22,34 @@ Application-level orchestration may share task metadata and references, but this
 
 ## 2. NarrativeLM contract
 
-NarrativeLM receives a focused content-generation request, including the user's intent, explicit presentation constraints and bounded source material with provenance.
+NarrativeLM operates **slide-wise** within an initial **1024-token context** baseline (conditionally extendable to **2048 tokens** if evaluation reveals context-driven repetition or unnecessary content). Rather than passing the entire uploaded file, the deterministic orchestrator partitions the source `.md`/`.txt` document across/per slides and passes a **fixed max-length excerpt** from the previous slide for continuity, plus explicit presentation constraints and source provenance.
 
-Illustrative input:
+Illustrative per-slide input:
 
 ```json
 {
+  "slide_position": {
+    "slide_index": 4,
+    "planned_slide_count": 12
+  },
   "topic": "Backpropagation",
   "audience_level": "intermediate",
-  "source_sections": [
-    {
-      "source_ref": "doc-01:section-04",
-      "text": "Backpropagation applies the chain rule..."
-    }
+  "source_chunk": {
+    "source_ref": "doc-01:section-04",
+    "text": "Backpropagation applies the chain rule..."
+  },
+  "previous_slide_excerpt": {
+    "slide_id": "slide-03",
+    "max_tokens": 128,
+    "text": "The forward pass computes intermediate activations and the final loss..."
+  },
+  "deck_outline": [
+    "1. Motivation",
+    "2. Neural network structure",
+    "3. Forward pass",
+    "4. Backpropagation"
   ],
   "presentation_requirements": {
-    "slide_count": 12,
     "content_depth": "detailed",
     "include_equations": true,
     "include_speaker_notes": true,
@@ -46,29 +58,25 @@ Illustrative input:
 }
 ```
 
-Illustrative output:
+Illustrative per-slide output:
 
 ```json
 {
-  "slides": [
+  "slide_id": "slide-04",
+  "title": "Understanding Backpropagation",
+  "content_blocks": [
     {
-      "slide_id": "slide-01",
-      "title": "Understanding Backpropagation",
-      "content_blocks": [
-        {
-          "block_id": "block-01",
-          "type": "paragraph",
-          "text": "...",
-          "provenance": ["doc-01:section-04"]
-        }
-      ],
-      "speaker_notes": "..."
+      "block_id": "block-01",
+      "type": "paragraph",
+      "text": "...",
+      "provenance": ["doc-01:section-04"]
     }
-  ]
+  ],
+  "speaker_notes": "..."
 }
 ```
 
-Potential content types include heading, paragraph, bullet list, numbered list, quote, code, math, table and callout. The final set remains to be validated.
+`deck_outline` is an optional compact hint to help prevent global repetition and drift without consuming the context budget. Potential content types include heading, paragraph, bullet list, numbered list, quote, code, math, table and callout. The final set remains to be validated.
 
 NarrativeLM does not receive renderer-specific layout instructions or a generic shared model envelope.
 

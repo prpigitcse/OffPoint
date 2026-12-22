@@ -35,7 +35,7 @@ Transform supplied knowledge and explicit presentation requirements into a coher
 
 ### Design considerations
 
-NarrativeLM should receive a bounded and relevant knowledge context, not an unfiltered dump of all uploaded files. It should obey explicit UI constraints and preserve source fidelity. It must not silently turn a plausible explanation into a sourced fact.
+NarrativeLM generates **slide-wise** within an initial **1024-token context** budget rather than receiving every uploaded file in full. Each call receives a deterministically or classically partitioned source chunk for the target slide, explicit UI constraints, and a fixed max-length excerpt from the previous slide for local continuity (with an optional compact deck outline to prevent global drift or repetition). It must obey explicit UI constraints, preserve source fidelity and never silently turn a plausible explanation into a sourced fact. If evaluation later reveals repetition or unnecessary content caused by context limits, NarrativeLM's context may be extended to **2048 tokens**.
 
 ## 2. CanvasMind
 
@@ -106,7 +106,7 @@ SVGGen should produce structured vector IR, not rely exclusively on unrestricted
 
 ## 4. Model size and architecture
 
-Approximately 100–200M parameters per model is an initial experimental target only. Each model may use a different architecture family, context length, objective, vocabulary size or decoding strategy. Final choices must be based on task-specific evaluation and compute constraints.
+Approximately **100–200M parameters** per model is the initial experimental baseline. The planned scaling path allows gradually increasing **SVGGen** and **NarrativeLM** up toward **~300M parameters** *only after* empirical evaluation shows model capacity is the bottleneck. Each model may use a different architecture family, vocabulary size or decoding strategy; the initial context baseline is **1024 tokens** across all three models (with a conditional **2048-token** extension path for NarrativeLM). Prefer RoPE (or ALiBi) over learned absolute positional embeddings so context extension later stays lightweight. Final choices must be based on task-specific evaluation and compute constraints.
 
 ## 5. Collaboration model
 

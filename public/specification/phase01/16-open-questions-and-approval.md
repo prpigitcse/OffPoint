@@ -99,7 +99,11 @@ This document separates established decisions from unresolved implementation que
 ## H. Training and evaluation
 
 - [x] Model-specific datasets and task-specific evaluation are required.
-- [x] The 100–200M parameter range is an experiment target, not a capability guarantee.
+- [x] The 100–200M parameter range is the initial starting baseline, with gradual empirical scaling planned toward ~300M for SVGGen and NarrativeLM only after evaluation confirms capacity is the bottleneck.
+- [x] Initial training baseline uses BF16 (FP32 master weights + autocast on Ampere+ GPUs; FP16 fallback on older GPUs), 8-bit AdamW (`bitsandbytes`) and a 1024-token context across all models.
+- [x] NarrativeLM generates slide-wise using deterministically/classically partitioned per-slide source chunks and a fixed max-length previous-slide excerpt, with a conditional fallback to 2048-token context if repetition or unnecessary content is caused by context limits.
+- [ ] Confirm fixed max-length token budget for the previous-slide excerpt, chunk merge/split rules and whether a compact deck outline is always included.
+- [ ] Confirm RoPE (or ALiBi) configuration and continued-training strategy if NarrativeLM scales to 2048 tokens.
 - [ ] Define initial datasets and licensing policy for each model.
 - [ ] Define tokenizer benchmarks.
 - [ ] Define Tailwind allowlist validity, compiled-CSS coverage and targeted edit-locality benchmarks for CanvasMind.

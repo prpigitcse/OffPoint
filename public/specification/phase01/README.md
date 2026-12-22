@@ -48,6 +48,7 @@ The models collaborate through deterministic orchestration and application-level
 - Simplified the rendering stack to HTML, Tailwind CSS (primary styling and design control), scoped CSS (where utility classes are insufficient), SVG.js, GSAP and MathJax.
 - Integrated Tailwind CSS utility-based composition and an application-level design-token system into CanvasMind, its model contract and the Presentation IR, backed by a controlled allowlist and build-time stylesheet coverage strategy.
 - Kept SVGGen's structured vector IR independent of per-element Tailwind classes and preserved GSAP's stable-container animation rule across styling edits.
+- Recorded the initial training baseline (BF16 with FP32 master weights, 8-bit AdamW via `bitsandbytes`, 1024-token context across all models with RoPE/ALiBi preferred), gradual scaling of SVGGen and NarrativeLM toward ~300M only after empirical checks, and slide-wise NarrativeLM generation using deterministically/classically partitioned source chunks, a fixed max-length previous-slide excerpt, and a conditional 2048-token fallback.
 - Retained prompt-based AI editing as an MVP capability.
 - Added user-uploaded raster images for designated replaceable image slots, separate from mandatory knowledge-file uploads.
 - Distinguished replaceable image slots, AI-managed structured visuals and protected layout/animation components.

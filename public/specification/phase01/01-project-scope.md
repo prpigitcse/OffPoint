@@ -11,7 +11,7 @@ Build an AI-assisted presentation system that transforms user-supplied knowledge
 
 OffPoint is also a practical research and engineering project focused on specialised neural models, model-specific tokenisation, structured generation, constrained outputs, deterministic orchestration and empirical evaluation.
 
-The initial model-size range under consideration is approximately 100–200M parameters per model. This is an experimental target, not a capability guarantee. Parameter counts and architecture choices must be validated against task performance, compute requirements and data availability.
+The initial model-size baseline is approximately 100–200M parameters per model, with gradual empirical scaling planned toward ~300M for **SVGGen** and **NarrativeLM** only after evaluation indicates capacity is the bottleneck. Parameter counts, context length and architecture choices must be validated against task performance, compute requirements and data availability.
 
 ## 2. Core product boundary
 

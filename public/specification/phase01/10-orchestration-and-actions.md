@@ -61,10 +61,12 @@ Do not collapse these into one unconstrained model response. The orchestrator pl
 Use a deterministic capability registry mapping task types to specialised models and adapters. Routing must not depend on a model freely selecting itself or invoking arbitrary tools.
 
 Examples:
-- Narrative structure/content → NarrativeLM.
+- Slide-wise narrative content (from a partitioned per-slide source chunk and fixed max-length previous-slide excerpt) → NarrativeLM.
 - Layout/composition/animation specification → CanvasMind.
 - Diagram/vector asset generation or modification → SVGGen.
 - Direct image-slot replacement → deterministic application operation, not a neural generation task.
+
+For initial deck generation, the orchestrator partitions the source `.md`/`.txt` file across/per slides deterministically or via classical NLP and executes NarrativeLM **slide-wise** within the initial **1024-token context** budget, passing a fixed max-length excerpt from the previous slide (and optionally a compact deck outline). NarrativeLM output is validated per slide before being mapped to PAP operations.
 
 ## 5. Presentation Action Protocol (PAP)
 

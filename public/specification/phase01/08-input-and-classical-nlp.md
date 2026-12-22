@@ -88,19 +88,19 @@ Illustrative record:
 
 Candidate provenance fields include source document ID, original filename, heading path, line range, content type, chunk ID and stable original-text reference.
 
-## 6. Context preparation
+## 6. Context preparation and per-slide partitioning
 
-Do not automatically send every uploaded file in full to NarrativeLM.
+Do not send every uploaded file in full to NarrativeLM. Under the initial **1024-token context** baseline, NarrativeLM generates **slide-wise**, so the supplied `.md`/`.txt` source is divided **deterministically or through classical NLP** across/per slides.
 
 Initial approach:
-1. Parse and segment the files.
+1. Parse and segment the files into ordered sections/chunks with provenance.
 2. Build a structural document/section index.
-3. Select likely relevant sections using topic terms, headings and lightweight retrieval.
-4. Construct a bounded model-specific knowledge payload.
-5. Keep source references attached to selected passages.
-6. Report when the available supplied context appears insufficient.
+3. Partition source chunks across slides deterministically or via classical NLP (merging tiny sections and splitting oversized chunks to stay within a per-slide token budget).
+4. Construct a bounded per-slide knowledge payload alongside a **fixed max-length excerpt** from the previous slide for local continuity (and an optional compact deck outline to prevent global drift or repetition).
+5. Keep source references attached to each slide's assigned chunk.
+6. Report when the available supplied context appears insufficient, and explicitly define how requested `slide_count` reconciles with chunk count.
 
-Begin with structural and keyword-based selection. Add embeddings and vector retrieval only if evaluation demonstrates that the simpler approach is inadequate.
+Begin with structural and keyword-based partitioning. Add embeddings and vector retrieval only if evaluation demonstrates that the simpler approach is inadequate. If evaluation later shows repetition or unnecessary content due to context limits, NarrativeLM's context may be extended to **2048 tokens**.
 
 ## 7. Trust boundary and prompt injection
 
@@ -126,7 +126,9 @@ The following require measurement and product review:
 - Maximum knowledge-file size and count.
 - Maximum image-file size and dimensions.
 - Supported encodings.
-- Total context budget per model.
+- Total context budget per model (1024 tokens initial baseline; conditional 2048 fallback for NarrativeLM).
+- Fixed max-length limit for the previous-slide continuity excerpt.
+- Chunk merge/split thresholds and `slide_count`-to-chunk reconciliation policy.
 - Retrieval thresholds and section-selection policy.
 - Duplicate detection behaviour.
 - Asset retention and deletion policy.

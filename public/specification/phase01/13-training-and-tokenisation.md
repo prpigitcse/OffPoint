@@ -16,7 +16,7 @@ Do not assume that all models need identical transformer architecture, vocabular
 - Natural-language tokenisation.
 - Markdown structure and mathematical notation.
 - Source-grounded summarisation and transformation.
-- Narrative planning and slide-level content generation.
+- Slide-wise narrative generation from per-slide partitioned source chunks and a fixed max-length previous-slide excerpt.
 - Speaker-note generation.
 - Structured output compliance.
 - Provenance-aware content generation.
@@ -58,12 +58,16 @@ Evaluate:
 
 Separate tokenizers are the baseline hypothesis for experimentation, not a proven requirement. Compare separate and shared-tokenizer alternatives where the comparison is meaningful, while retaining separate model contracts regardless.
 
-## 6. Training precision and infrastructure
+## 6. Training precision, context and infrastructure
 
-Candidate techniques:
-- BF16 where hardware supports it reliably.
-- FP16 with gradient scaling where appropriate.
-- FP32 optimizer states or selected accumulation paths where needed.
+Initial training baseline across all three models:
+- **Mixed precision:** BF16 via `autocast` with **FP32 master weights** (avoid pure BF16 weights without master weights, as BF16's 7-bit mantissa can underflow small weight updates). Use native BF16 on Ampere-or-newer GPUs (for example, RTX 30/40 series, A10G, L4, A100); fall back to FP16 with gradient scaling on older GPUs such as T4 where native BF16 is unavailable.
+- **Optimizer:** **8-bit AdamW (`bitsandbytes`)** to cut optimizer-state memory (~2 bytes/param vs ~8 bytes/param for standard FP32 AdamW).
+- **Context length:** **1024 tokens** initial baseline across NarrativeLM, CanvasMind and SVGGen.
+- **Positional encoding & attention:** Prefer **RoPE** (or ALiBi) instead of learned absolute positional embeddings so context extension does not require retraining from scratch, paired with FlashAttention / PyTorch `SDPA`.
+- **Conditional context scaling:** NarrativeLM may be extended to **2048 tokens** later if evaluation shows repetition or unnecessary/redundant generation caused by context limits (after checking for chunk overlap or missing deck-outline context first).
+
+Supporting training techniques:
 - Gradient clipping.
 - Learning-rate schedules.
 - Checkpointing and deterministic experiment configuration.
@@ -84,7 +88,9 @@ Cloud GPU resources may be required where local hardware is insufficient. Comput
 
 ## 8. Model-size decisions
 
-The approximate 100–200M parameter range is an initial experiment target. Test smaller and larger candidates if results warrant it. Choose parameter count based on task quality, inference footprint, latency, training cost and reliability.
+The approximate **100–200M parameter range** is the initial starting baseline for all three models. The current scaling plan allows gradually increasing **SVGGen** and **NarrativeLM** up toward **~300M parameters**, but *only* after empirical performance checks on identical contracts and evaluation suites indicate capacity (rather than data quality, tokenizer, schema/contract or constrained decoding) is the bottleneck.
+
+Choose parameter count based on task quality, inference footprint, latency, training cost and reliability. Keep contracts identical across sizes for clean apples-to-apples comparisons.
 
 ## 9. Training data and privacy
 
